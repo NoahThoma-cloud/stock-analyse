@@ -38,7 +38,7 @@ export default function LoginPage() {
   };
   return (
     <main className="page min-h-dvh pt-6 pb-16">
-      <Logo className="block" />
+      <Logo size="large" className="h-10 sm:h-12" />
       <div className="mt-[12vh] w-full max-w-sm">
         {auth.error && !auth.data ? (
           <ErrorNote error={auth.error} retry={() => void auth.refetch()} />

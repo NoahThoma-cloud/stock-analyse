@@ -192,11 +192,11 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-30 bg-background">
         <div className={cn(frameOf(path), "flex h-17 items-center gap-1.5 sm:gap-2 lg:h-20")}>
-          <Link href="/" className="mr-1 rounded-md" aria-label="Atlas, zur Übersicht">
-            <Logo />
+          <Link href="/" className="mr-1.5 rounded-sm" aria-label="Atlas, zur Übersicht">
+            <Logo className="h-5.5 xl:h-6" />
           </Link>
           <Condition />
-          <nav aria-label="Hauptnavigation" className="mr-3 ml-auto flex gap-5 max-lg:hidden xl:gap-6.5">
+          <nav aria-label="Hauptnavigation" className="mr-3 ml-auto flex gap-4 max-lg:hidden xl:gap-6.5">
             {HEADER.map((href) => (
               <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="py-3 text-sm font-medium text-muted-foreground hover:text-accent aria-[current=page]:text-foreground">
                 {PAGES[href][0]}
