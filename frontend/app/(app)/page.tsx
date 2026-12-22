@@ -255,9 +255,7 @@ function SentimentCard() {
               {groups.map((group) => (
                 <div key={group.group}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      {group.group} <DemoBadge show={group.is_demo} />
-                    </span>
+                    <span className="text-muted-foreground">{group.group}</span>
                     <span className="font-medium">
                       {group.label} {group.score !== null && <span className="num text-muted-foreground">{group.score}/100</span>}
                     </span>
@@ -268,6 +266,11 @@ function SentimentCard() {
                         <ToneScale value={group.score} label={`Stimmung ${group.group}`} />
                       </div>
                       <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        {group.is_demo && (
+                          <li>
+                            <DemoBadge />
+                          </li>
+                        )}
                         {group.parts.map((part) => (
                           <li key={part.label}>{part.detail}</li>
                         ))}
