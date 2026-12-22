@@ -39,8 +39,12 @@ export function dotValue(amount: number, most = 6250): number {
   return Number((step * power).toPrecision(1));
 }
 
-/** „ein Euro“, „5 €“, „2 Cent“. */
-export const dotName = (value: number) => (value === 1 ? "ein Euro" : value < 1 ? `${number(value * 100, 2)} Cent` : money(value, "EUR", { digits: 0 }));
+const COIN: Record<string, [string, string]> = { EUR: ["ein Euro", "Cent"], CHF: ["ein Franken", "Rappen"], USD: ["ein Dollar", "Cent"] };
+/** „ein Euro“, „5 €“, „2 Rappen“. */
+export function dotName(value: number, currency = "EUR"): string {
+  const [one, small] = COIN[currency] ?? [`1 ${currency}`, "Hundertstel"];
+  return value === 1 ? one : value < 1 ? `${number(value * 100, 2)} ${small}` : money(value, currency, { digits: 0 });
+}
 
 export interface HeroDots {
   text: string;
@@ -129,8 +133,8 @@ export interface Limit {
   used: number;
   limit: number;
 }
-/** Grenzen in Euro, die auf der Übersicht als Punktfelder stehen. */
-export function limitsInEuro(p: PortfolioView, s: RiskSettingsBody): Limit[] {
+/** Grenzen in Depotwährung, die auf der Übersicht als Punktfelder stehen. */
+export function limitsInMoney(p: PortfolioView, s: RiskSettingsBody): Limit[] {
   const of = (pct: number) => (Math.max(0, p.equity) * pct) / 100;
   const crypto = p.positions.filter((x) => x.asset_class === "crypto").reduce((sum, x) => sum + x.value, 0);
   return [
@@ -141,11 +145,11 @@ export function limitsInEuro(p: PortfolioView, s: RiskSettingsBody): Limit[] {
 }
 
 /** Aussage zur Grenze, die am weitesten ausgeschöpft ist. */
-export function limitHeadline(limits: Limit[]): string {
-  const euro = (v: number) => money(Math.floor(v), "EUR", { digits: 0 });
+export function limitHeadline(limits: Limit[], currency = "EUR"): string {
+  const amount = (v: number) => money(Math.floor(v), currency, { digits: 0 });
   const tightest = [...limits].filter((l) => l.limit > 0).sort((a, b) => b.used / b.limit - a.used / a.limit)[0];
   if (!tightest || tightest.used <= 0) return "Alle deine Grenzen sind frei";
   const rest = tightest.limit - tightest.used;
-  if (rest < 0) return { crypto: `Dein Krypto-Anteil liegt ${euro(-rest)} über der Grenze`, risk: `Bis zu den Stops sind ${euro(-rest)} zu viel im Risiko`, day: `Dein Tagesverlust liegt ${euro(-rest)} über der Grenze` }[tightest.key];
-  return { crypto: `Bei Krypto ist noch Platz für ${euro(rest)}`, risk: `Beim Risiko sind noch ${euro(rest)} frei`, day: `Bis zur Grenze beim Tagesverlust bleiben ${euro(rest)}` }[tightest.key];
+  if (rest < 0) return { crypto: `Dein Krypto-Anteil liegt ${amount(-rest)} über der Grenze`, risk: `Bis zu den Stops sind ${amount(-rest)} zu viel im Risiko`, day: `Dein Tagesverlust liegt ${amount(-rest)} über der Grenze` }[tightest.key];
+  return { crypto: `Bei Krypto ist noch Platz für ${amount(rest)}`, risk: `Beim Risiko sind noch ${amount(rest)} frei`, day: `Bis zur Grenze beim Tagesverlust bleiben ${amount(rest)}` }[tightest.key];
 }

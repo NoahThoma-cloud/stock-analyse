@@ -76,6 +76,7 @@ const formats = {
   timeSec: dt({ hour: "2-digit", minute: "2-digit", second: "2-digit" }),
   date: dt({ day: "2-digit", month: "2-digit", year: "numeric" }),
   dateUtc: dt({ day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }),
+  day: dt({ weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }),
   dateTime: dt({ day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
   full: dt({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }),
 };

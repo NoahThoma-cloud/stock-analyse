@@ -1,6 +1,5 @@
 """Aktien ohne kostenpflichtige Quellen: Börsenkalender, sparsame Abrufe, Nachrichten, Splits, Berichtstermine."""
 
-import json
 import re
 import time as real_time
 from datetime import UTC, date, datetime, timedelta
@@ -371,9 +370,12 @@ async def test_report_date_is_an_estimate_from_last_year(make, net):
     assert e.next_report.weekday() == (today - timedelta(days=313)).weekday()
     await get_cache().redis.flushdb()
     csv = f"symbol,name,reportDate,fiscalDateEnding,estimate,currency\nAAPL,Apple,{today + timedelta(days=48)},x,2.1,USD\n"
+    csv += f"SAP,SAP SE,{today + timedelta(days=50)},x,2.0,USD\n"
     net.get("https://www.alphavantage.co/query").respond(text=csv)
     e = await make(enable_sec=True, alphavantage_api_key="k").events("AAPL")
     assert not e.estimated and e.next_report == today + timedelta(days=48) and e.last_report
+    e = await make(alphavantage_api_key="k").events("SAP.DE")
+    assert e.next_report == today + timedelta(days=50), "SAP ist auch in New York gelistet"
 
 
 async def test_foreign_companies_and_changed_numbers(make, net):
@@ -418,7 +420,7 @@ def test_every_us_listed_stock_has_a_sec_number():
         ("UBS", "Handelsgericht Zürich fasst Anlegerklagen zu UBS/CS-Fusion zusammen", "legal"),
         ("SAP.DE", "SAP-Aktie unbeeindruckt: Übernahme von KI-Start-up Pigment angekündigt", "merger"),
         ("BTC-EUR", "Bitcoin Prognose: Das Rekordquartal hängt an 47.220 Dollar", "general"),
-        ("AAPL", "Federal Reserve issues statement", "general"),
+        ("AAPL", "Federal Reserve issues statement", "context"),
         ("AAPL", "Apple Overweight (JP Morgan Chase & Co.) 21.12.2026 | Analyse", "rating"),
         ("SIE.DE", "Siemens-Aktie: GD 200 nach oben gekreuzt im Siemens-Chart", "opinion"),
     ],
@@ -432,6 +434,8 @@ def test_other_companies_and_automatic_pages_do_not_count():
     apple, siemens, ubs = (UNIVERSE[s] for s in ("AAPL", "SIE.DE", "UBS"))
     assert not newsdesk.mentions(apple, "Micron-Aktie steigt nach neuem Apple-Deal")
     assert not newsdesk.mentions(siemens, "Siemens Energy verdoppelt den Gewinn")
+    other = headline("Micron-Aktie steigt nach neuem Apple-Deal", "Cash", published_at=datetime.now(UTC))
+    assert newsdesk.rate(other, apple).topic_label == "Umfeld" and newsdesk.rate(other, apple).importance < 40
     assert not newsdesk.mentions(ubs, "VAT Group Aktie: UBS kappt das Kursziel auf 685 Franken")
     assert newsdesk.mentions(ubs, "UBS senkt Prognose") and newsdesk.mentions(siemens, "Siemens-Aktie: Mehr Dividende")
     now = datetime.now(UTC)
@@ -641,7 +645,7 @@ async def test_my_news_and_portfolio_currency(api):
     assert (await api.post("/portfolios", json={"name": "x", "kind": "manual", "currency": "XXX"})).status_code == 422
     mine = (await api.get("/news/mine")).json()
     assert mine["held"] == ["AAPL"] and "NVDA" in mine["watched"] and "EUR-USD" not in mine["watched"]
-    assert all(n["is_demo"] for n in mine["items"]) and json.dumps(mine)
+    assert all(n["is_demo"] for n in mine["items"]) and "AAPL" in mine["undated"]
 
 
 def test_every_clock_module_is_patched():

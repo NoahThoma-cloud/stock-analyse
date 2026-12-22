@@ -8,16 +8,18 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { ToneScale } from "@/components/charts/bars";
 import { DEFAULT_INDICATORS, type Drawing, type Indicator, INDICATORS, type Tool } from "@/components/charts/indicators";
 import { Delta, DemoBadge, LiveDelta, LivePrice, LiveQuality, QualityBadge, TimeAgo, WatchButton } from "@/components/market";
+import { NewsStory, newsKey } from "@/components/news";
 import { OrderTicket } from "@/components/order-ticket";
 import { DirectionBadge, QualityMeter, SignalDetails } from "@/components/signals";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, Empty, ErrorNote, Load, Loading, Segments, Skeleton } from "@/components/ui/misc";
 import { Popover, Tabs, TabsContent, TabsList, TabsTrigger, Tip } from "@/components/ui/overlays";
-import type { Chart, MarketRow, SignalOut } from "@/lib/api-types";
+import type { Chart, Fundamentals, MarketRow, SignalOut } from "@/lib/api-types";
 import { ASSET_LABEL, compact, money, number, percent, price, TF_LABEL, TF_LONG, TIMEFRAMES, when } from "@/lib/format";
 import { useQuote } from "@/lib/live";
-import { useChart, useFrames, useFundamentals, useInstrument, useNews, useSignals, useWatchlist } from "@/lib/queries";
+import { stories } from "@/lib/news";
+import { useChart, useEvents, useFrames, useFundamentals, useInstrument, useNews, useSignals, useWatchlist } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 // Die Chart-Bibliothek benötigt den Browser und wird nur auf dieser Seite geladen.
@@ -362,11 +364,21 @@ function SignalsCard({ signals, assetName, onTrade }: { signals: SignalOut[] | u
   );
 }
 
+/** Kennzahl mit passender Einheit: Anteile als Prozent, große Beträge gekürzt. */
+function metric({ value, unit }: Fundamentals["metrics"][number]): string {
+  if (typeof value !== "number") return value ?? "–";
+  if (unit === "ratio") return percent(value * 100, { digits: 1 });
+  if (unit === "%") return percent(value);
+  const currency = unit?.length === 3 ? ` ${unit}` : "";
+  return Math.abs(value) >= 1e6 ? `${compact(value)}${currency}` : currency ? money(value, unit!) : number(value);
+}
+
 function Details({ info }: { info: MarketRow }) {
   const [tab, setTab] = useState("news");
   const { instrument, quote } = info;
   const company = instrument.asset_class === "stock" || instrument.asset_class === "etf";
   const news = useNews(instrument.symbol);
+  const events = useEvents(instrument.symbol, instrument.asset_class === "stock");
   const fundamentals = useFundamentals(instrument.symbol, company && tab === "fundamentals");
   const stats: [string, string][] = [
     ["Eröffnung", price(quote?.open, instrument.currency, instrument.asset_class)],
@@ -385,29 +397,21 @@ function Details({ info }: { info: MarketRow }) {
           {company && <TabsTrigger value="fundamentals">Fundamentaldaten</TabsTrigger>}
         </TabsList>
         <TabsContent value="news" className="p-5 sm:p-6">
+          {events.data?.next_report && (
+            <p className="mb-5 text-base">
+              Nächste Quartalszahlen {events.data.estimated ? "voraussichtlich um" : "am"} {when(events.data.next_report, "day")} <span className="text-sm text-muted-foreground">({events.data.basis})</span>
+            </p>
+          )}
           <Load query={news} rows={3}>
             {(items) =>
               items.length ? (
-                <ul className="grid gap-x-8 gap-y-3 lg:grid-cols-2">
-                  {items.slice(0, 8).map((item) => (
-                    <li key={`${item.title}${item.published_at}`}>
-                      {item.url ? (
-                        <a href={item.url} target="_blank" rel="noreferrer noopener" className="font-medium hover:text-accent">
-                          {item.title}
-                        </a>
-                      ) : (
-                        <span className="font-medium">{item.title}</span>
-                      )}
-                      <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>
-                          {item.source}, <TimeAgo value={item.published_at} />
-                        </span> {item.is_demo && <QualityBadge data={{ quality: "demo" }} />}
-                      </p>
-                    </li>
+                <ul className="grid gap-x-12 lg:grid-cols-2">
+                  {stories(items).slice(0, 8).map((s) => (
+                    <NewsStory key={newsKey(s.lead)} story={s} />
                   ))}
                 </ul>
               ) : (
-                <p className="text-muted-foreground">Keine Nachrichten zu diesem Wert. Mit einem Alpha-Vantage- oder FMP-Schlüssel kommen Unternehmensmeldungen hinzu.</p>
+                <p className="text-muted-foreground">Zu diesem Wert gibt es gerade keine Nachrichten.</p>
               )
             }
           </Load>
@@ -438,13 +442,13 @@ function Details({ info }: { info: MarketRow }) {
                       {f.metrics.map((m) => (
                         <div key={m.key}>
                           <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                          <dd className="num mt-0.5">{typeof m.value === "number" ? (m.unit === "%" ? percent(m.value) : Math.abs(m.value) >= 1e6 ? (m.unit && m.unit.length === 3 ? money(m.value, m.unit, { digits: 0 }) : compact(m.value)) : number(m.value)) : (m.value ?? "–")}</dd>
+                          <dd className="num mt-0.5">{metric(m)}</dd>
                         </div>
                       ))}
                     </dl>
                     {f.description && <p className="mt-4 max-w-prose text-muted-foreground">{f.description}</p>}
                     <p className="mt-4 text-xs text-muted-foreground">
-                      Quelle: {f.source}, abgerufen {when(f.as_of)}
+                      Quelle: {f.source}, Stand {when(f.as_of, "dateUtc")}
                     </p>
                   </>
                 ) : (

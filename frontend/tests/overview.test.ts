@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PortfolioView, PositionView, RiskSettingsBody, SignalOut } from "@/lib/api-types";
 import { fillMask, heroLayout, labelTop, priceTrail, random, trailDots } from "@/lib/dots";
-import { dotName, dotValue, floorTo, headline, heroDots, level, limitHeadline, limitsInEuro, riskAt, signalPhrase, stopOptions, topSignals } from "@/lib/story";
+import { dotName, dotValue, floorTo, headline, heroDots, level, limitHeadline, limitsInMoney, riskAt, signalPhrase, stopOptions, topSignals } from "@/lib/story";
 
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const position = (over: Partial<PositionView> = {}): PositionView => ({
@@ -89,9 +89,10 @@ describe("Aussagen", () => {
     expect(plain(level(40811.76, "EUR", "crypto"))).toBe("40.811,76 €");
   });
   it("nennt die engste Grenze", () => {
-    expect(plain(limitHeadline(limitsInEuro(portfolio(), settings)))).toBe("Bei Krypto ist noch Platz für 235 €");
-    expect(plain(limitHeadline(limitsInEuro(portfolio(), { ...settings, max_crypto_pct: 10 })))).toBe("Dein Krypto-Anteil liegt 264 € über der Grenze");
-    expect(limitHeadline(limitsInEuro(portfolio({ positions: [], open_risk: 0, day_pnl: 3 }), settings))).toContain("frei");
+    expect(plain(limitHeadline(limitsInMoney(portfolio(), settings)))).toBe("Bei Krypto ist noch Platz für 235 €");
+    expect(plain(limitHeadline(limitsInMoney(portfolio(), { ...settings, max_crypto_pct: 10 })))).toBe("Dein Krypto-Anteil liegt 264 € über der Grenze");
+    expect(plain(limitHeadline(limitsInMoney(portfolio(), settings), "CHF"))).toBe("Bei Krypto ist noch Platz für 235 CHF");
+    expect(limitHeadline(limitsInMoney(portfolio({ positions: [], open_risk: 0, day_pnl: 3 }), settings))).toContain("frei");
   });
   it("beschreibt Signale und zeigt je Wert nur eines, echte Daten zuerst", () => {
     const s = (symbol: string, quality: number, is_demo = false) => ({ symbol, name: symbol, kind: "breakout", label: "Ausbruch", direction: "short", quality, is_demo, bar_time: 1 }) as SignalOut;

@@ -18,10 +18,10 @@ const MODE = {
   demo: "Alle Kurse sind künstlich erzeugt.",
 } as const;
 const SETUP: [string, string, string][] = [
-  ["Twelve Data", "TWELVEDATA_API_KEY", "Aktien, ETFs und Devisen, auch intraday. Suche nach weiteren Werten."],
-  ["Financial Modeling Prep", "FMP_API_KEY", "Fundamentaldaten und Unternehmensnachrichten."],
-  ["Alpha Vantage", "ALPHAVANTAGE_API_KEY", "Ersatzquelle für Kurse, Fundamentaldaten und Nachrichten."],
-  ["Anthropic", "ANTHROPIC_API_KEY", "KI-Analyst mit Claude."],
+  ["Twelve Data, kostenlos", "TWELVEDATA_API_KEY", "Kurse im Tagesverlauf für US-Aktien, US-ETFs und Devisen. Xetra und Schweizer Börse sind nur im bezahlten Tarif enthalten."],
+  ["Alpha Vantage, kostenlos", "ALPHAVANTAGE_API_KEY", "Schlusskurse für Xetra-Werte und bestätigte Termine für Quartalszahlen, 25 Abrufe pro Tag."],
+  ["Financial Modeling Prep, kostenloser Einstieg", "FMP_API_KEY", "Weitere Kennzahlen. Nicht nötig, die Bilanzzahlen von US-Firmen kommen ohne Schlüssel von der Börsenaufsicht."],
+  ["Anthropic, kostet pro Bericht", "ANTHROPIC_API_KEY", "KI-Analyst mit Claude. Ohne Schlüssel schreibt Atlas die Berichte nach festen Regeln."],
 ];
 
 export default function SettingsPage() {

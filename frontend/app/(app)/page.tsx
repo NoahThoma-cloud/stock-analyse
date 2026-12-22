@@ -8,6 +8,7 @@ import { DotField } from "@/components/dots/dot-field";
 import { DotNumber } from "@/components/dots/dot-number";
 import { EquityChart } from "@/components/equity";
 import { Delta, DemoBadge, LiveDelta, LivePrice, LiveQuality, Sparkline, SymbolLink, TimeAgo } from "@/components/market";
+import { NewsStory, newsKey, Origin } from "@/components/news";
 import { SignalTickets } from "@/components/signal-tickets";
 import { StopSection } from "@/components/stop-choice";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,11 @@ import { Select } from "@/components/ui/field";
 import { Empty, ErrorNote, Load, Skeleton, Table, Td, Th } from "@/components/ui/misc";
 import { api } from "@/lib/api";
 import type { AnalysisInfo, PortfolioHistory, PortfolioInfo, PortfolioView, RiskSettingsBody } from "@/lib/api-types";
-import { money, number, percent } from "@/lib/format";
-import { useAction, useAnalyses, useChart, useHistory, useNews, usePortfolio, usePortfolios, useRiskSettings, useSentiment, useSignals, useStatus, useWatchlist } from "@/lib/queries";
-import { biggest, dotName, dotValue, headline, heroDots, level, limitHeadline, limitsInEuro, topSignals } from "@/lib/story";
+import { DepotCurrency, useCurrency, useMoney } from "@/lib/currency";
+import { number, percent, when } from "@/lib/format";
+import { isImportant, newsHeadline, stories } from "@/lib/news";
+import { useAction, useAnalyses, useChart, useHistory, useMyNews, useNews, usePortfolio, usePortfolios, useRiskSettings, useSentiment, useSignals, useStatus, useWatchlist } from "@/lib/queries";
+import { biggest, dotName, dotValue, headline, heroDots, level, limitHeadline, limitsInMoney, topSignals } from "@/lib/story";
 import { cn } from "@/lib/utils";
 
 const DAY_BASIS = { snapshot: "seit Tagesbeginn", created: "seit Eröffnung heute", quotes: "aus Kursänderungen" } as const;
@@ -40,28 +43,31 @@ export default function Dashboard() {
   const error = portfolios.error ?? portfolio.error;
 
   return (
-    <div className="flex flex-col gap-28 lg:gap-40">
-      {p ? (
-        <Hero portfolio={p} all={portfolios.data ?? []} onPick={pick} />
-      ) : (
-        <div className="page pt-10 lg:pt-16">
-          {error ? (
-            <ErrorNote error={error} retry={() => void (portfolios.error ? portfolios : portfolio).refetch()} />
-          ) : (
-            <div role="status" aria-label="Wird geladen" className="h-[34rem] max-w-xl space-y-4">
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12 w-3/4" />
-            </div>
-          )}
-        </div>
-      )}
-      {!!p?.positions.length && <StopSection portfolio={p} />}
-      <Signals skip={biggest(p?.positions ?? [])?.symbol} />
-      {p && p.equity > 0 && settings.data && <Limits portfolio={p} settings={settings.data} />}
-      {p && <Depot portfolio={p} history={history} />}
-      <Watchlist />
-      <Market />
-    </div>
+    <DepotCurrency value={p?.base_currency ?? "EUR"}>
+      <div className="flex flex-col gap-28 lg:gap-40">
+        {p ? (
+          <Hero portfolio={p} all={portfolios.data ?? []} onPick={pick} />
+        ) : (
+          <div className="page pt-10 lg:pt-16">
+            {error ? (
+              <ErrorNote error={error} retry={() => void (portfolios.error ? portfolios : portfolio).refetch()} />
+            ) : (
+              <div role="status" aria-label="Wird geladen" className="h-[34rem] max-w-xl space-y-4">
+                <Skeleton className="h-12" />
+                <Skeleton className="h-12 w-3/4" />
+              </div>
+            )}
+          </div>
+        )}
+        {!!p?.positions.length && <StopSection portfolio={p} />}
+        <MyNews />
+        <Signals skip={biggest(p?.positions ?? [])?.symbol} />
+        {p && p.equity > 0 && settings.data && <Limits portfolio={p} settings={settings.data} />}
+        {p && <Depot portfolio={p} history={history} />}
+        <Watchlist />
+        <Market />
+      </div>
+    </DepotCurrency>
   );
 }
 
@@ -79,6 +85,8 @@ const Heading = ({ title, children }: { title: string; children?: ReactNode }) =
 );
 
 function Hero({ portfolio: p, all, onPick }: { portfolio: PortfolioView; all: PortfolioInfo[]; onPick: (id: string) => void }) {
+  const money = useMoney();
+  const currency = useCurrency();
   const top = biggest(p.positions);
   const frame = top && ["crypto", "forex"].includes(top.asset_class) ? "4h" : "1d";
   const chart = useChart(top?.symbol ?? "", frame);
@@ -86,7 +94,7 @@ function Hero({ portfolio: p, all, onPick }: { portfolio: PortfolioView; all: Po
   const series = chart.data?.series;
   const closes = series?.close.slice(-40);
   const since = series?.time.at(-40) ?? series?.time[0];
-  const amount = (count: number, exact: number) => (dots.value === 1 ? number(count, 0) : money(exact, "EUR", { digits: 0 }));
+  const amount = (count: number, exact: number) => (dots.value === 1 ? number(count, 0) : money(exact, { digits: 0 }));
   const rest = p.positions.length - 1;
   const others = p.positions.reduce((sum, x) => sum + (x === top ? 0 : x.value), 0);
   const parts = [
@@ -114,7 +122,7 @@ function Hero({ portfolio: p, all, onPick }: { portfolio: PortfolioView; all: Po
       <div className="page mt-4 flex flex-wrap items-start justify-between gap-x-12 gap-y-4 lg:mt-3">
         {p.equity > 0 ? (
           <p className="max-w-xl text-base">
-            <strong className="font-semibold">{dots.value === 1 ? "Jeder Punkt ist ein Euro." : `Jeder Punkt steht für ${dotName(dots.value)}.`}</strong> <span className="text-muted-foreground">{story}</span>
+            <strong className="font-semibold">{dots.value === 1 ? `Jeder Punkt ist ${dotName(1, currency)}.` : `Jeder Punkt steht für ${dotName(dots.value, currency)}.`}</strong> <span className="text-muted-foreground">{story}</span>
           </p>
         ) : (
           <div>
@@ -146,6 +154,33 @@ function Hero({ portfolio: p, all, onPick }: { portfolio: PortfolioView; all: Po
           )}
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Die wichtigsten Meldungen zu den eigenen Werten; ohne eigene Werte bleibt der Abschnitt weg. */
+function MyNews() {
+  const news = useMyNews();
+  if (!news.data?.items.length) return null;
+  const all = stories(news.data.items);
+  const important = all.filter((s) => isImportant(s.lead));
+  const next = news.data.reports[0];
+  return (
+    <section className="page">
+      <Heading title={newsHeadline(important, news.data.names)}>
+        <More href="/nachrichten">Alle Nachrichten</More>
+      </Heading>
+      <ul className="mt-8 lg:mt-10">
+        {(important.length ? important : all).slice(0, 3).map((s) => (
+          <NewsStory key={newsKey(s.lead)} story={{ ...s, more: [] }} names={news.data.names} large />
+        ))}
+      </ul>
+      {next && (
+        <p className="border-t pt-5 text-base text-muted-foreground">
+          Nächste Quartalszahlen: <span className="text-foreground">{next.name}</span>, {next.estimated && "voraussichtlich um "}
+          {when(next.next_report, "day")}
+        </p>
+      )}
     </section>
   );
 }
@@ -184,7 +219,9 @@ function Signals({ skip }: { skip?: string }) {
 const FILLS = { crypto: "var(--color-ember)", risk: "#ffffff", day: "#ffffff" } as const;
 
 function Limits({ portfolio: p, settings }: { portfolio: PortfolioView; settings: RiskSettingsBody }) {
-  const limits = limitsInEuro(p, settings);
+  const money = useMoney();
+  const currency = useCurrency();
+  const limits = limitsInMoney(p, settings);
   // Alle Felder teilen sich einen Maßstab, sonst wären ihre Größen nicht vergleichbar.
   const value = dotValue(Math.max(...limits.flatMap((l) => [l.limit, l.used])), 1300);
   const top = biggest(p.positions);
@@ -192,11 +229,11 @@ function Limits({ portfolio: p, settings }: { portfolio: PortfolioView; settings
   const columns = (count: number) => Math.max(8, Math.min(54, Math.ceil(Math.sqrt(count * (count > 500 ? 2.9 : 1.5)))));
   return (
     <section className="page">
-      <Heading title={limitHeadline(limits)}>
+      <Heading title={limitHeadline(limits, currency)}>
         <More href="/risiko">Rechner öffnen</More>
       </Heading>
       <p className="mt-5 max-w-lg text-base text-muted-foreground">
-        Jedes Feld ist eine deiner Grenzen, jeder Punkt {value === 1 ? "ein Euro" : `steht für ${dotName(value)}`}. Paper-Orders, die nicht mehr hineinpassen, lehnt Atlas ab.
+        Jedes Feld ist eine deiner Grenzen, jeder Punkt {value === 1 ? dotName(1, currency) : `steht für ${dotName(value, currency)}`}. Paper-Orders, die nicht mehr hineinpassen, lehnt Atlas ab.
       </p>
       <div className="mt-10 flex flex-wrap items-end gap-x-14 gap-y-10 lg:mt-12">
         {limits.map((l) => {
@@ -230,11 +267,12 @@ function Limits({ portfolio: p, settings }: { portfolio: PortfolioView; settings
 }
 
 function Depot({ portfolio: p, history }: { portfolio: PortfolioView; history: ReturnType<typeof useHistory> }) {
+  const money = useMoney();
   const rows = [...p.positions].sort((a, b) => b.value - a.value);
   const gain = p.total_pnl;
   return (
     <section className="page">
-      <Heading title={Math.abs(gain) < 0.005 ? "Dein Depot steht auf null" : `Seit dem Start ${gain > 0 ? "im Plus" : "im Minus"}: ${money(gain, "EUR", { signed: true })}`}>
+      <Heading title={Math.abs(gain) < 0.005 ? "Dein Depot steht auf null" : `Seit dem Start ${gain > 0 ? "im Plus" : "im Minus"}: ${money(gain, { signed: true })}`}>
         <More href="/portfolio">Portfolio öffnen</More>
       </Heading>
       <div className="mt-8 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
@@ -279,6 +317,7 @@ function Depot({ portfolio: p, history }: { portfolio: PortfolioView; history: R
 }
 
 function Figures({ portfolio: p, drawdown }: { portfolio: PortfolioView; drawdown?: number }) {
+  const money = useMoney();
   const items: [string, ReactNode][] = [
     ["Rendite", p.total_return_pct === null ? "–" : <Delta key="v" value={p.total_return_pct} />],
     ["Verfügbares Kapital", money(p.cash)],
@@ -444,14 +483,14 @@ function News() {
   const news = useNews();
   return (
     <div>
-      <h2 className="text-lg font-semibold tracking-tight">Nachrichten</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Notenbanken und Gesamtmarkt</h2>
       <div className="mt-4">
         <Load query={news} rows={4}>
           {(items) =>
             items.length ? (
-              <ul className="scroll-thin max-h-[38rem] overflow-y-auto">
-                {items.slice(0, 20).map((item) => (
-                  <li key={`${item.title}${item.published_at}`} className="border-t py-4">
+              <ul>
+                {items.slice(0, 6).map((item) => (
+                  <li key={newsKey(item)} className="border-t py-4">
                     {item.url ? (
                       <a href={item.url} target="_blank" rel="noreferrer noopener" className="text-base font-medium hover:text-accent">
                         {item.title}
@@ -459,12 +498,7 @@ function News() {
                     ) : (
                       <span className="text-base font-medium">{item.title}</span>
                     )}
-                    <p className="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>
-                        {item.source}, <TimeAgo value={item.published_at} />
-                      </span>
-                      <DemoBadge show={item.is_demo} />
-                    </p>
+                    <Origin item={item} className="mt-1.5" />
                   </li>
                 ))}
               </ul>

@@ -8,6 +8,7 @@ import html
 import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from textwrap import shorten
 from urllib.parse import quote_plus
 
 import httpx
@@ -30,12 +31,12 @@ _TAGS = re.compile(r"<[^>]+>")
 def _clean(text: str | None, limit: int) -> str | None:
     if not text:
         return None
-    return " ".join(html.unescape(_TAGS.sub(" ", text)).split())[:limit] or None
+    return shorten(html.unescape(_TAGS.sub(" ", text)), limit, placeholder=" …") or None
 
 
 class RssProvider(Provider):
     name = "rss"
-    label = "RSS"
+    label = "Nachrichten (RSS)"
 
     def __init__(self, client: httpx.AsyncClient, feeds: list[tuple[str, str]]) -> None:
         self.client = client
@@ -67,7 +68,7 @@ class RssProvider(Provider):
         response.raise_for_status()
         items = []
         for node in ElementTree.fromstring(response.content).iter("item"):
-            title, link, stamp = _clean(node.findtext("title"), 220), node.findtext("link"), node.findtext("pubDate")
+            title, link, stamp = _clean(node.findtext("title"), 280), node.findtext("link"), node.findtext("pubDate")
             if not title or not stamp:
                 continue
             try:

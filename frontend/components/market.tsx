@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, FlaskConical, Star } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Instrument, Quality, Quote } from "@/lib/api-types";
+import { useCurrency } from "@/lib/currency";
 import { ago, ASSET_LABEL, money, percent, price, when } from "@/lib/format";
 import { useQuote } from "@/lib/live";
 import { useWatchToggle } from "@/lib/queries";
@@ -62,7 +63,8 @@ export function DemoNotice({ children }: { children?: ReactNode }) {
 export const tone = (value: number | null | undefined) => (!value ? "text-muted-foreground" : value > 0 ? "text-up" : "text-down");
 
 /** Veränderung mit Pfeil, Vorzeichen und Farbe. */
-export function Delta({ value, amount, currency = "EUR", className }: { value?: number | null; amount?: number | null; currency?: string; className?: string }) {
+export function Delta({ value, amount, currency, className }: { value?: number | null; amount?: number | null; currency?: string; className?: string }) {
+  const depot = useCurrency();
   const exact = value ?? amount;
   // Was gerundet als 0,00 erscheint, bekommt weder Farbe noch Pfeil.
   const basis = exact == null ? exact : Math.round(exact * 100) / 100;
@@ -70,7 +72,7 @@ export function Delta({ value, amount, currency = "EUR", className }: { value?: 
   return (
     <span className={cn("num inline-flex items-center gap-1", tone(basis), className)}>
       {!!basis && <Arrow className="size-[0.85em] shrink-0" aria-hidden />}
-      {amount != null && <span>{money(amount, currency, { signed: true })}</span>}
+      {amount != null && <span>{money(amount, currency ?? depot, { signed: true })}</span>}
       {value != null && <span>{amount != null ? `(${percent(value, { signed: true })})` : percent(value, { signed: true })}</span>}
       {basis == null && "–"}
     </span>

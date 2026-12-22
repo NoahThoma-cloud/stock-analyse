@@ -2,13 +2,15 @@
 
 import { LineChart } from "lucide-react";
 import type { PortfolioHistory } from "@/lib/api-types";
-import { money, percent } from "@/lib/format";
+import { useMoney } from "@/lib/currency";
+import { percent } from "@/lib/format";
 import { TimeChart } from "./charts/time-chart";
 import { C } from "./charts/theme";
 import { Empty } from "./ui/misc";
 
 /** Wertverlauf des Depots. Aufzeichnung beginnt mit der ersten Bewertung. */
 export function EquityChart({ history, className }: { history: PortfolioHistory; className?: string }) {
+  const money = useMoney();
   if (history.points.length < 2) {
     return (
       <Empty icon={LineChart} title="Der Verlauf entsteht gerade" className={className}>

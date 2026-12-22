@@ -65,8 +65,12 @@ class AlphaVantageProvider(Provider):
         if cap is Capability.FUNDAMENTALS:
             return inst.asset_class is AssetClass.STOCK
         if cap is Capability.EVENTS:
-            return inst.asset_class is AssetClass.STOCK and inst.currency == "USD"
+            return inst.asset_class is AssetClass.STOCK and self._us_ticker(inst) is not None
         return cap in (Capability.QUOTE, Capability.CANDLES, Capability.NEWS)
+
+    def _us_ticker(self, inst: Instrument) -> str | None:
+        """Der Terminkalender kennt nur US-Notierungen. SAP etwa ist auch in New York gelistet."""
+        return inst.at(self.name) if inst.currency == "USD" else inst.at("sec")
 
     @property
     def has_market_news(self) -> bool:
@@ -175,7 +179,7 @@ class AlphaVantageProvider(Provider):
         return found
 
     async def events(self, inst: Instrument) -> CompanyEvents:
-        entry = (await self._calendar()).get(inst.at(self.name) or "")
+        entry = (await self._calendar()).get(self._us_ticker(inst) or "")
         if entry is None:
             raise DataUnavailable(f"{self.label} kennt keinen Berichtstermin in den nächsten drei Monaten.")
         return CompanyEvents(

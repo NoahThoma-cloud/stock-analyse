@@ -3,7 +3,8 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { PortfolioView, PositionView, SignalOut } from "@/lib/api-types";
-import { money, percent, when } from "@/lib/format";
+import { useMoney } from "@/lib/currency";
+import { percent, when } from "@/lib/format";
 import { useAction, useChart, useSignals } from "@/lib/queries";
 import { biggest, level, riskAt, signalPhrase, stopOptions } from "@/lib/story";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,7 @@ export function StopSection({ portfolio }: { portfolio: PortfolioView }) {
 }
 
 function Reason({ position: p, signal, done }: { position: PositionView; signal?: SignalOut; done: boolean }) {
+  const money = useMoney();
   const gap = p.stop_loss !== null && p.price ? (1 - p.stop_loss / p.price) * 100 : null;
   const record = signal?.track_record;
   const title = done && p.stop_loss !== null ? `Dein Stop-Loss bei ${p.name} liegt bei ${level(p.stop_loss, p.currency, p.asset_class)}` : p.stop_loss === null ? `${p.name} hat keinen Stop-Loss` : signal ? signalPhrase(signal) : `Dein Stop-Loss bei ${p.name} liegt ${percent(gap, { digits: 1 })} unter dem Kurs`;
@@ -98,17 +100,20 @@ function Reason({ position: p, signal, done }: { position: PositionView; signal?
   );
 }
 
-const Total = ({ value, refer, children }: { value: number | null; refer?: React.Ref<HTMLParagraphElement>; children: ReactNode }) => (
-  <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-1">
-    <div>
-      <p className="text-sm text-muted-foreground">Noch im Risiko</p>
-      <p ref={refer} aria-live="polite" className="num inline-block text-[1.625rem] leading-tight font-semibold">
-        {value === null ? "–" : money(value)}
-      </p>
+function Total({ value, refer, children }: { value: number | null; refer?: React.Ref<HTMLParagraphElement>; children: ReactNode }) {
+  const money = useMoney();
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-1">
+      <div>
+        <p className="text-sm text-muted-foreground">Noch im Risiko</p>
+        <p ref={refer} aria-live="polite" className="num inline-block text-[1.625rem] leading-tight font-semibold">
+          {money(value)}
+        </p>
+      </div>
+      {children}
     </div>
-    {children}
-  </div>
-);
+  );
+}
 
 function Settled({ position: p, onChange }: { position: PositionView; onChange: () => void }) {
   return (

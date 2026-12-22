@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Field, Input, NumberField } from "@/components/ui/field";
+import { Field, Input, NumberField, Select } from "@/components/ui/field";
 import { ErrorNote, Loading } from "@/components/ui/misc";
 import { api } from "@/lib/api";
 import type { AuthStatus } from "@/lib/api-types";
+import { CURRENCIES, type Currency } from "@/lib/currency";
 import { useAction, useAuth } from "@/lib/queries";
 
 export default function LoginPage() {
@@ -19,10 +20,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [capital, setCapital] = useState<number | null>(5000);
+  const [currency, setCurrency] = useState<Currency>("EUR");
   const setup = auth.data?.setup_required ?? false;
   const creating = register ?? setup;
   const submit = useAction(
-    () => api<AuthStatus>(creating ? "/auth/register" : "/auth/login", { body: creating ? { email, password, starting_capital: capital } : { email, password } }),
+    () => api<AuthStatus>(creating ? "/auth/register" : "/auth/login", { body: creating ? { email, password, starting_capital: capital, currency } : { email, password } }),
     { quiet: true, onSuccess: (status) => client.setQueryData(["auth"], status) },
   );
   const signedIn = auth.data?.authenticated;
@@ -54,7 +56,22 @@ export default function LoginPage() {
                 <Input id={id} aria-describedby={note} type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? 10 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
               )}
             </Field>
-            {creating && <NumberField label="Startkapital im Paper-Konto" unit="EUR" value={capital} onChange={setCapital} hint="Spielgeld für simulierte Trades, zwischen 100 und 1.000.000 EUR" />}
+            {creating && (
+              <>
+                <Field label="Währung deiner Depots">
+                  {(id) => (
+                    <Select id={id} value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+                      {CURRENCIES.map(([code, label]) => (
+                        <option key={code} value={code}>
+                          {label}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <NumberField label="Startkapital im Paper-Konto" unit={currency} value={capital} onChange={setCapital} hint="Spielgeld für simulierte Trades, zwischen 100 und 1.000.000" />
+              </>
+            )}
             {submit.error && <ErrorNote error={submit.error} />}
             <Button type="submit" variant="primary" size="lg" loading={submit.isPending} disabled={creating && !capital}>
               {creating ? "Konto einrichten" : "Anmelden"}

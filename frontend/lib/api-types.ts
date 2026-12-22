@@ -214,6 +214,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instruments/{symbol}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description Letzter und nächster Berichtstermin. Schätzungen sind als solche gekennzeichnet.
+         */
+        get: operations["events_api_instruments__symbol__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/news/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mine
+         * @description Meldungen zu Beständen und Watchlist, nach Bedeutung geordnet.
+         */
+        get: operations["mine_api_news_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/news": {
         parameters: {
             query?: never;
@@ -897,6 +937,12 @@ export interface components {
             portfolio_id?: string | null;
             /** Equity */
             equity?: number | null;
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "CHF" | "USD";
             /** Symbol */
             symbol?: string | null;
             /** Entry */
@@ -1012,6 +1058,27 @@ export interface components {
             value?: number | null;
             /** Limit */
             limit?: number | null;
+        };
+        /**
+         * CompanyEvents
+         * @description Termine eines Unternehmens. Schätzungen sind als solche gekennzeichnet.
+         */
+        CompanyEvents: {
+            /** Symbol */
+            symbol: string;
+            /** Last Report */
+            last_report?: string | null;
+            /** Next Report */
+            next_report?: string | null;
+            /**
+             * Estimated
+             * @default true
+             */
+            estimated: boolean;
+            /** Basis */
+            basis?: string | null;
+            /** Source */
+            source: string;
         };
         /** Credentials */
         Credentials: {
@@ -1203,6 +1270,25 @@ export interface components {
             /** Market Open */
             market_open: boolean;
         };
+        /** MyNews */
+        MyNews: {
+            /** Items */
+            items: components["schemas"]["NewsItem"][];
+            /** Reports */
+            reports: components["schemas"]["ReportDate"][];
+            /** Held */
+            held: string[];
+            /** Watched */
+            watched: string[];
+            /** Names */
+            names: {
+                [key: string]: string;
+            };
+            /** Gaps */
+            gaps: string[];
+            /** Undated */
+            undated: string[];
+        };
         /** NewsItem */
         NewsItem: {
             /** Title */
@@ -1225,6 +1311,27 @@ export interface components {
              * @default false
              */
             is_demo: boolean;
+            /**
+             * Official
+             * @default false
+             */
+            official: boolean;
+            /**
+             * Outlets
+             * @default 1
+             */
+            outlets: number;
+            /** Topic */
+            topic?: string | null;
+            /** Topic Label */
+            topic_label?: string | null;
+            /**
+             * Importance
+             * @default 0
+             */
+            importance: number;
+            /** Note */
+            note?: string | null;
         };
         /** NotificationList */
         NotificationList: {
@@ -1250,6 +1357,8 @@ export interface components {
             body: string;
             /** Symbol */
             symbol: string | null;
+            /** Url */
+            url: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1443,6 +1552,12 @@ export interface components {
              * @default 0
              */
             cash: number | string;
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "CHF" | "USD";
         };
         /** PortfolioHistory */
         PortfolioHistory: {
@@ -1466,6 +1581,8 @@ export interface components {
              * @enum {string}
              */
             kind: "manual" | "paper";
+            /** Currency */
+            currency: string;
         };
         /** PortfolioRename */
         PortfolioRename: {
@@ -1744,6 +1861,30 @@ export interface components {
              */
             action: "buy" | "sell" | "hold";
         };
+        /** ReportDate */
+        ReportDate: {
+            /** Symbol */
+            symbol: string;
+            /** Last Report */
+            last_report?: string | null;
+            /** Next Report */
+            next_report?: string | null;
+            /**
+             * Estimated
+             * @default true
+             */
+            estimated: boolean;
+            /** Basis */
+            basis?: string | null;
+            /** Source */
+            source: string;
+            /** Name */
+            name: string;
+            /** Held */
+            held: boolean;
+            /** Days */
+            days: number;
+        };
         /** RiskCheck */
         RiskCheck: {
             /** Allowed */
@@ -1841,6 +1982,12 @@ export interface components {
              * @default 5000
              */
             starting_capital: number | string;
+            /**
+             * Currency
+             * @default EUR
+             * @enum {string}
+             */
+            currency: "EUR" | "CHF" | "USD";
         };
         /** SignalOut */
         SignalOut: {
@@ -2069,6 +2216,7 @@ export type CandleSeries = components['schemas']['CandleSeries'];
 export type CashMove = components['schemas']['CashMove'];
 export type Chart = components['schemas']['Chart'];
 export type Check = components['schemas']['Check'];
+export type CompanyEvents = components['schemas']['CompanyEvents'];
 export type Credentials = components['schemas']['Credentials'];
 export type DataSource = components['schemas']['DataSource'];
 export type DrawdownStats = components['schemas']['DrawdownStats'];
@@ -2082,6 +2230,7 @@ export type Instrument = components['schemas']['Instrument'];
 export type LevelOut = components['schemas']['LevelOut'];
 export type Limits = components['schemas']['Limits'];
 export type MarketRow = components['schemas']['MarketRow'];
+export type MyNews = components['schemas']['MyNews'];
 export type NewsItem = components['schemas']['NewsItem'];
 export type NotificationList = components['schemas']['NotificationList'];
 export type NotificationOut = components['schemas']['NotificationOut'];
@@ -2106,6 +2255,7 @@ export type Quality = components['schemas']['Quality'];
 export type QualityPart = components['schemas']['QualityPart'];
 export type Quote = components['schemas']['Quote'];
 export type RebalanceItem = components['schemas']['RebalanceItem'];
+export type ReportDate = components['schemas']['ReportDate'];
 export type RiskCheck = components['schemas']['RiskCheck'];
 export type RiskSettingsBody = components['schemas']['RiskSettingsBody'];
 export type ScanResult = components['schemas']['ScanResult'];
@@ -2455,6 +2605,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    events_api_instruments__symbol__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyEvents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_api_news_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNews"];
                 };
             };
         };

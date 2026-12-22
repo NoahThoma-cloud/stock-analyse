@@ -14,6 +14,7 @@ import { Badge, Empty, ErrorNote, Load, PageHeader, Segments, Table, Td, Th } fr
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlays";
 import { api } from "@/lib/api";
 import type { Instrument, PortfolioAnalytics, PortfolioInfo, PortfolioView, PositionView } from "@/lib/api-types";
+import { CURRENCIES, type Currency, DepotCurrency, useMoney } from "@/lib/currency";
 import { ASSET_COLOR, ASSET_LABEL, money, number, percent, price, quantity } from "@/lib/format";
 import { useAction, useAnalytics, useHistory, usePortfolio, usePortfolios } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -50,7 +51,7 @@ export default function PortfolioPage() {
     );
   }
   return (
-    <>
+    <DepotCurrency value={portfolio.data?.base_currency ?? active?.currency ?? "EUR"}>
       <PageHeader title="Portfolio">
         <Select aria-label="Depot" className="w-auto min-w-44" value={active?.id ?? ""} onChange={(e) => setChosen(e.target.value)}>
           {portfolios.data?.map((p) => (
@@ -143,11 +144,12 @@ export default function PortfolioPage() {
       </Load>
       {modal?.kind === "create" && <CreateDialog onClose={close} onCreated={setChosen} />}
       <OrderTicket open={!!ticket} onOpenChange={(o) => !o && setTicket(null)} draft={ticket ?? {}} />
-    </>
+    </DepotCurrency>
   );
 }
 
 function Summary({ portfolio: p }: { portfolio: PortfolioView }) {
+  const money = useMoney();
   const items: [string, ReactNode][] = [
     ["Gesamtwert", <span key="v" className="text-2xl font-medium tracking-tight">{money(p.equity)}</span>],
     ["Heute", p.day_pnl === null ? "–" : <Delta key="v" amount={p.day_pnl} value={p.day_pnl_pct} />],
@@ -164,11 +166,11 @@ function Summary({ portfolio: p }: { portfolio: PortfolioView }) {
         <DemoBadge show={p.is_demo} />
         {p.has_stale && <Badge tone="warning">Teilweise veraltete Kurse</Badge>}
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:flex xl:justify-between">
         {items.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="num mt-1 flex h-7 items-end font-medium">{value}</dd>
+            <dd className="num mt-1 flex h-7 items-end font-medium whitespace-nowrap">{value}</dd>
           </div>
         ))}
       </dl>
@@ -189,6 +191,7 @@ interface PositionsProps {
 const asInstrument = (p: PositionView): Instrument => ({ symbol: p.symbol, name: p.name, asset_class: p.asset_class as Instrument["asset_class"], currency: p.currency, exchange: null, sector: p.sector, provider_symbols: {} });
 
 function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: PositionsProps) {
+  const money = useMoney();
   if (!portfolio.positions.length) {
     return (
       <Card>
@@ -210,7 +213,7 @@ function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: Posi
             <Th right className="max-sm:hidden">Stück</Th>
             <Th right className="max-sm:hidden">Kaufkurs</Th>
             <Th right className="max-sm:hidden">Kurs</Th>
-            <Th right>Wert (EUR)</Th>
+            <Th right>Wert ({portfolio.base_currency})</Th>
             <Th right>
               <span className="sm:hidden">Ergebnis</span>
               <span className="max-sm:hidden">Gewinn / Verlust</span>
@@ -279,10 +282,10 @@ function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: Posi
   );
 }
 
-const slices = (items: PortfolioAnalytics["by_class"]) => items.map((s) => ({ key: s.key, label: ASSET_LABEL[s.key] ?? s.key, pct: s.pct, detail: money(s.value, "EUR", { digits: 0 }) }));
-
 function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
+  const money = useMoney();
   const [view, setView] = useState<"chart" | "table">("chart");
+  const slices = (items: PortfolioAnalytics["by_class"]) => items.map((s) => ({ key: s.key, label: ASSET_LABEL[s.key] ?? s.key, pct: s.pct, detail: money(s.value, { digits: 0 }) }));
   if (!a.by_class.length) return <Card><Empty title="Das Depot ist leer">Nach der ersten Einzahlung oder Position siehst du hier die Aufteilung.</Empty></Card>;
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -320,7 +323,7 @@ function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
                       <span className="absolute -inset-y-1 w-0.5 bg-foreground ring-2 ring-card" style={{ left: `calc(${(r.target_pct / scale) * 100}% - 1px)` }} title={`Ziel ${percent(r.target_pct, { digits: 0 })}`} />
                     </div>
                     <span className="num text-sm text-muted-foreground sm:text-right">
-                      {percent(r.current_pct, { digits: 1 })} von {percent(r.target_pct, { digits: 0 })}, <b className="font-medium text-foreground">{r.action === "hold" ? "im Rahmen" : `${money(Math.abs(r.amount), "EUR", { digits: 0 })} ${r.action === "buy" ? "aufstocken" : "reduzieren"}`}</b>
+                      {percent(r.current_pct, { digits: 1 })} von {percent(r.target_pct, { digits: 0 })}, <b className="font-medium text-foreground">{r.action === "hold" ? "im Rahmen" : `${money(Math.abs(r.amount), { digits: 0 })} ${r.action === "buy" ? "aufstocken" : "reduzieren"}`}</b>
                     </span>
                   </li>
                 );
@@ -346,7 +349,7 @@ function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
                   <Td right>{percent(r.current_pct, { digits: 1 })}</Td>
                   <Td right>{percent(r.target_pct, { digits: 1 })}</Td>
                   <Td right>{percent(r.drift_pct, { digits: 1, signed: true })}</Td>
-                  <Td right>{r.action === "hold" ? "im Rahmen" : money(r.amount, "EUR", { signed: true, digits: 0 })}</Td>
+                  <Td right>{r.action === "hold" ? "im Rahmen" : money(r.amount, { signed: true, digits: 0 })}</Td>
                 </tr>
               ))}
             </tbody>
@@ -359,6 +362,7 @@ function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
 }
 
 function RiskTab({ analytics: a }: { analytics: PortfolioAnalytics }) {
+  const money = useMoney();
   const r = a.risk;
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -366,7 +370,7 @@ function RiskTab({ analytics: a }: { analytics: PortfolioAnalytics }) {
       {r && (
         <>
           <Card className="p-5 sm:p-6">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-6">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:flex xl:justify-between">
               {(
                 [
                   ["Volatilität pro Jahr", percent(r.volatility_annual_pct, { digits: 1 }), "Schwankung der Tagesrenditen, hochgerechnet"],
@@ -441,7 +445,8 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"manual" | "paper">("manual");
   const [cash, setCash] = useState<number | null>(null);
-  const action = useAction(() => api<PortfolioInfo>("/portfolios", { body: { name, kind, cash: cash ?? 0 } }), {
+  const [currency, setCurrency] = useState<Currency>("EUR");
+  const action = useAction(() => api<PortfolioInfo>("/portfolios", { body: { name, kind, currency, cash: cash ?? 0 } }), {
     quiet: true,
     refresh: REFRESH,
     success: "Depot angelegt",
@@ -455,7 +460,20 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
       <Segments label="Art" value={kind} onChange={setKind} options={[["manual", "Eigenes Depot"], ["paper", "Paper-Konto"]]} className="self-start" />
       <p className="-mt-1 text-xs text-muted-foreground">{kind === "manual" ? "Für reale Bestände bei deinem Broker. Käufe und Verkäufe trägst du selbst ein." : "Spielgeldkonto. Positionen entstehen nur über simulierte Orders."}</p>
       <Field label="Name">{(id) => <Input id={id} required maxLength={80} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-      <NumberField label={kind === "paper" ? "Startkapital" : "Bargeld im Depot (optional)"} unit="EUR" value={cash} onChange={setCash} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Währung" hint="Lässt sich später nicht ändern.">
+          {(id, note) => (
+            <Select id={id} aria-describedby={note} value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+              {CURRENCIES.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <NumberField label={kind === "paper" ? "Startkapital" : "Bargeld im Depot (optional)"} unit={currency} value={cash} onChange={setCash} />
+      </div>
     </FormDialog>
   );
 }
@@ -465,9 +483,9 @@ function CashDialog({ portfolio, onClose }: { portfolio: PortfolioView; onClose:
   const [amount, setAmount] = useState<number | null>(null);
   const action = useAction(() => api(`/portfolios/${portfolio.id}/cash`, { body: { amount: direction === "in" ? amount : -amount! } }), { quiet: true, refresh: REFRESH, success: "Gebucht", onSuccess: onClose });
   return (
-    <FormDialog title="Ein- oder auszahlen" description={`Verfügbar: ${money(portfolio.cash)}`} submit="Buchen" onClose={onClose} action={action} disabled={!amount || amount <= 0}>
+    <FormDialog title="Ein- oder auszahlen" description={`Verfügbar: ${money(portfolio.cash, portfolio.base_currency)}`} submit="Buchen" onClose={onClose} action={action} disabled={!amount || amount <= 0}>
       <Segments label="Richtung" value={direction} onChange={setDirection} options={[["in", "Einzahlen"], ["out", "Auszahlen"]]} className="self-start" />
-      <NumberField label="Betrag" unit="EUR" value={amount} onChange={setAmount} hint="Ändert die Rendite nicht." />
+      <NumberField label="Betrag" unit={portfolio.base_currency} value={amount} onChange={setAmount} hint="Ändert die Rendite nicht." />
     </FormDialog>
   );
 }
@@ -521,7 +539,7 @@ function PositionDialog({ portfolio, onClose }: { portfolio: PortfolioView; onCl
       <Field label="Notiz (optional)">{(id) => <Input id={id} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
       <label className="flex items-center gap-2.5 text-sm">
         <input type="checkbox" className="size-4 accent-primary" checked={fromCash} onChange={(e) => setFromCash(e.target.checked)} />
-        Kaufbetrag vom Bargeld abziehen ({money(portfolio.cash)})
+        Kaufbetrag vom Bargeld abziehen ({money(portfolio.cash, portfolio.base_currency)})
       </label>
       {instrument && instrument.currency !== portfolio.base_currency && <p className="text-xs text-muted-foreground">Umgerechnet wird mit dem heutigen Wechselkurs {instrument.currency}/{portfolio.base_currency}.</p>}
     </FormDialog>

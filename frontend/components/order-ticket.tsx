@@ -62,6 +62,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
   const [accountId, setAccountId] = useState(draft.portfolioId ?? "");
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
   const portfolio = usePortfolio(account?.id);
+  const base = account?.currency ?? "EUR";
   const [instrument, setInstrument] = useState<Instrument | null>(draft.instrument ?? null);
   const [side, setSide] = useState<"buy" | "sell">(draft.side ?? "buy");
   const [type, setType] = useState<"market" | "limit" | "stop">(draft.type ?? "market");
@@ -81,7 +82,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
   const rounded = entry === null ? null : Number(entry.toPrecision(4));
   const sizable = buying && account && instrument && rounded && stop && stop < rounded && settings.data;
   const input: CalculatorInput | null = sizable
-    ? { direction: "long", portfolio_id: account.id, equity: null, symbol: instrument.symbol, entry: rounded, stop, target: target && target > rounded ? target : null, risk_pct: settings.data!.risk_per_trade_pct, whole_units: false }
+    ? { direction: "long", portfolio_id: account.id, equity: null, symbol: instrument.symbol, entry: rounded, stop, target: target && target > rounded ? target : null, currency: account.currency as CalculatorInput["currency"], risk_pct: settings.data!.risk_per_trade_pct, whole_units: false }
     : null;
   const sizing = useQuery({ queryKey: ["ticket-sizing", input], queryFn: () => api<CalculatorResult>("/risk/calculate", { body: input }), enabled: !!input, placeholderData: (previous) => previous });
   const suggested = input ? sizing.data?.sizing : undefined;
@@ -116,7 +117,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
           <p className={`text-base font-semibold ${result.status === "rejected" ? "text-down" : ""}`}>{STATUS_TEXT[result.status] ?? result.status}</p>
           {result.status === "filled" && (
             <p className="mt-1 text-muted-foreground">
-              {quantity(result.quantity)} × {instrument?.name} zu {price(result.fill_price, instrument?.currency, instrument?.asset_class)}, Gebühr {money(result.fee)}
+              {quantity(result.quantity)} × {instrument?.name} zu {price(result.fill_price, instrument?.currency, instrument?.asset_class)}, Gebühr {money(result.fee, base)}
             </p>
           )}
           {result.status === "open" && <p className="mt-1 text-muted-foreground">Sie wird geprüft, sobald der Markt geöffnet ist und der Kurs passt. Verwalten kannst du sie unter Paper-Trading.</p>}
@@ -143,9 +144,9 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
             <dt>{order.type === "market" ? "Kurs jetzt" : order.type === "limit" ? "Limit" : "Auslöser"}</dt>
             <dd>{price(order.limit_price ?? at.price, preview.currency, instrument?.asset_class)}</dd>
             <dt>Gegenwert</dt>
-            <dd>{money(preview.estimated_value)}</dd>
+            <dd>{money(preview.estimated_value, base)}</dd>
             <dt>Gebühr (Annahme)</dt>
-            <dd>{money(preview.estimated_fee)}</dd>
+            <dd>{money(preview.estimated_fee, base)}</dd>
             {order.stop_loss !== null && (
               <>
                 <dt>Stop-Loss</dt>
@@ -162,7 +163,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
               <>
                 <dt>Verlust bis zum Stop</dt>
                 <dd>
-                  {money(check.trade_risk)} ({percent(check.trade_risk_pct)})
+                  {money(check.trade_risk, base)} ({percent(check.trade_risk_pct)})
                 </dd>
               </>
             )}
@@ -260,7 +261,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
                 <Badge tone="up" className="mr-2">
                   {percent(settings.data?.risk_per_trade_pct)} Risiko
                 </Badge>
-                {quantity(suggested.quantity)} Stück, {money(suggested.loss_at_stop)} Verlust am Stop
+                {quantity(suggested.quantity)} Stück, {money(suggested.loss_at_stop, base)} Verlust am Stop
               </span>
               <Button size="sm" disabled={suggested.quantity <= 0} onClick={() => setUnits(Number(suggested.quantity.toFixed(6)))}>
                 <Calculator /> Übernehmen

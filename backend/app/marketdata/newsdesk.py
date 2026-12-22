@@ -74,7 +74,7 @@ TOPICS: dict[str, Topic] = {
     "merger": Topic(
         "Übernahme",
         85,
-        "Bei einem Angebot folgt der Kurs meist dem gebotenen Preis.",
+        "Beim Übernahmeziel folgt der Kurs dem gebotenen Preis, beim Käufer gibt er oft erst einmal nach.",
         r"übernahme|übernimmt(?!.{0,40}(leitung|führung|amt|posten|chef|verantwortung))|fusion|zusammenschluss|\bmerger|acqui(re|sition)|takeover|buyout|to buy .{2,40} for \$"
         r"|abspaltung|spin-?off",
     ),
@@ -162,6 +162,7 @@ TOPICS: dict[str, Topic] = {
     "statement": Topic("Mitteilung", 42),
     "insider": Topic("Insidergeschäft", 30, None, r"insider"),
     "general": Topic("Meldung", 34),
+    "context": Topic("Umfeld", 22, "Handelt vor allem von anderen Firmen oder dem Markt."),
 }
 # Medien, die überwiegend Kommentare und Kursbeschreibungen veröffentlichen.
 COMMENTARY = re.compile(
@@ -240,7 +241,9 @@ def rate(item: NewsItem, inst: Instrument | None = None) -> NewsItem:
     if not item.official:
         score -= 18 if COMMENTARY.search(item.source) else 0
         score -= 10 if item.title.endswith("?") else 0
-        score -= 25 if inst is not None and not mentions(inst, item.title) else 0
+        if inst is not None and not mentions(inst, item.title):
+            # Der Auftrag oder das Urteil betrifft dann eine andere Firma.
+            score, key, topic = score - 25, "context", TOPICS["context"]
     return item.model_copy(
         update={
             "topic": key,
@@ -291,7 +294,7 @@ def spread(items: list[NewsItem], rank: Callable[[NewsItem], float]) -> list[New
             for n in seen
         )
         seen.append(item)
-        ranked.append((rank(item) - (0 if item.topic == "general" else 15 * same), item))
+        ranked.append((rank(item) - (5 if item.topic in ("general", "context") else 15) * same, item))
     return [n for _, n in sorted(ranked, key=lambda r: r[0], reverse=True)]
 
 

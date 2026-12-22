@@ -18,6 +18,8 @@ from app.services.notify import notify
 
 PER_SYMBOL = 5
 HELD_BONUS = 12
+HORIZON = 75
+"""Tage, für die Berichtstermine angezeigt werden."""
 MONTHS = [
     "Januar",
     "Februar",
@@ -50,6 +52,8 @@ class MyNews(BaseModel):
     names: dict[str, str]
     gaps: list[str]
     """Werte, zu denen gerade keine Quelle antwortet."""
+    undated: list[str]
+    """Aktien, zu denen keine Quelle den nächsten Berichtstermin kennt."""
 
 
 def day_text(day: date) -> str:
@@ -108,7 +112,7 @@ async def my_news(md: MarketData, held: list[str], watched: list[str], limit: in
     reports = [
         ReportDate(**e.model_dump(), name=names[e.symbol], held=e.symbol in held, days=(e.next_report - today).days)
         for e in events
-        if e and e.next_report and today <= e.next_report <= today + timedelta(days=60)
+        if e and e.next_report and today <= e.next_report <= today + timedelta(days=HORIZON)
     ]
     return MyNews(
         items=spread(merge(pool), rank)[:limit],
@@ -117,6 +121,7 @@ async def my_news(md: MarketData, held: list[str], watched: list[str], limit: in
         watched=[s for s in watched if s in names],
         names=names,
         gaps=[s for s, items in zip(readable, found, strict=True) if items is None],
+        undated=[s for s, e in zip(companies, events, strict=True) if e is None or e.next_report is None],
     )
 
 

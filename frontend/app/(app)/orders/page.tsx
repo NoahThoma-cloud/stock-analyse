@@ -10,7 +10,7 @@ import { Badge, Empty, Load, PageHeader, Table, Td, Th, type Tone } from "@/comp
 import { api } from "@/lib/api";
 import type { OrderOut } from "@/lib/api-types";
 import { money, number, percent, price, quantity, when } from "@/lib/format";
-import { useAction, useMarkets, useOrders, useStatus } from "@/lib/queries";
+import { useAction, useMarkets, useOrders, usePortfolios, useStatus } from "@/lib/queries";
 
 const STATUS: Record<OrderOut["status"], [string, Tone]> = {
   pending_confirmation: ["Unbestätigt", "warning"],
@@ -26,6 +26,7 @@ export default function OrdersPage() {
   const orders = useOrders();
   const markets = useMarkets();
   const status = useStatus();
+  const portfolios = usePortfolios();
   const [ticket, setTicket] = useState(false);
   const cancel = useAction((id: string) => api(`/orders/${id}/cancel`, { method: "POST" }), { refresh: [["orders"]], success: "Order storniert" });
   const find = (symbol: string) => markets.data?.find((m) => m.instrument.symbol === symbol)?.instrument;
@@ -52,6 +53,7 @@ export default function OrdersPage() {
         {rows.map((o) => {
           const inst = find(o.symbol);
           const [label, tone] = STATUS[o.status];
+          const currency = portfolios.data?.find((p) => p.id === o.portfolio_id)?.currency;
           return (
             <tr key={o.id} className="align-top hover:bg-raised/40">
               <Td className="num text-muted-foreground">{when(o.filled_at ?? o.created_at, "dateTime")}</Td>
@@ -73,8 +75,8 @@ export default function OrdersPage() {
                   </Button>
                 ) : (
                   <>
-                    {o.realized_pnl !== null ? <Delta amount={o.realized_pnl} /> : "–"}
-                    {o.fee !== null && <span className="block text-xs text-muted-foreground">Gebühr {money(o.fee)}</span>}
+                    {o.realized_pnl !== null ? <Delta amount={o.realized_pnl} currency={currency} /> : "–"}
+                    {o.fee !== null && <span className="block text-xs text-muted-foreground">Gebühr {money(o.fee, currency)}</span>}
                   </>
                 )}
               </Td>

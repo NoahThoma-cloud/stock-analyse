@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, BrainCircuit, Briefcase, CandlestickChart, Ellipsis, Globe, House, ListOrdered, LogOut, Radar, Search, Settings, ShieldCheck } from "lucide-react";
+import { Bell, BellRing, BrainCircuit, Briefcase, CandlestickChart, Ellipsis, Globe, House, ListOrdered, LogOut, Newspaper, Radar, Search, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -20,6 +20,7 @@ const PAGES = {
   "/": ["Übersicht", House],
   "/maerkte": ["Märkte", Globe],
   "/chart": ["Chart", CandlestickChart],
+  "/nachrichten": ["Nachrichten", Newspaper],
   "/scanner": ["Scanner", Radar],
   "/analyst": ["Analyst", BrainCircuit],
   "/portfolio": ["Portfolio", Briefcase],
@@ -29,9 +30,9 @@ const PAGES = {
   "/einstellungen": ["Einstellungen", Settings],
 } as const;
 type Path = keyof typeof PAGES;
-const HEADER: Path[] = ["/", "/maerkte", "/chart", "/scanner", "/analyst", "/portfolio", "/risiko"];
+const HEADER: Path[] = ["/", "/maerkte", "/chart", "/nachrichten", "/scanner", "/analyst", "/portfolio", "/risiko"];
 const TABS: Path[] = ["/", "/chart", "/scanner", "/portfolio", "/risiko"];
-const MENU: Path[] = ["/maerkte", "/analyst", "/orders", "/alarme", "/einstellungen"];
+const MENU: Path[] = ["/nachrichten", "/maerkte", "/analyst", "/orders", "/alarme", "/einstellungen"];
 
 const round = "relative grid size-10 shrink-0 place-items-center rounded-full border border-line text-foreground hover:border-control hover:bg-raised sm:size-11 [&_svg]:size-4.5";
 
@@ -131,13 +132,20 @@ function NotificationBell() {
                   <TimeAgo value={item.created_at} />
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">{item.body}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {item.body}{" "}
+                {item.url && (
+                  <a href={item.url} target="_blank" rel="noreferrer noopener" className="whitespace-nowrap underline underline-offset-2 hover:text-foreground">
+                    Meldung lesen
+                  </a>
+                )}
+              </p>
             </li>
           ))}
         </ul>
       ) : (
         <Empty icon={Bell} title="Noch keine Benachrichtigungen">
-          Ausgelöste Alarme, ausgeführte Orders und fertige Analysen erscheinen hier.
+          Ausgelöste Alarme, ausgeführte Orders und wichtige Meldungen zu deinen Aktien erscheinen hier.
         </Empty>
       )}
     </Popover>
@@ -151,7 +159,7 @@ function Footer() {
   return (
     <footer className={cn(frameOf(usePathname()), "mt-28 pb-28 text-sm text-muted-foreground lg:mt-36 lg:pb-12")}>
       <p className="max-w-3xl">
-        {status.data && (status.data.active === "demo" ? "Alle Kurse sind künstlich erzeugte Demo-Daten. " : sources.length > 0 && `Kurse von ${sources.length > 1 ? `${sources.slice(0, -1).join(", ")} und ${sources.at(-1)}` : sources[0]}. `)}
+        {status.data && (status.data.active === "demo" ? "Alle Kurse sind künstlich erzeugte Demo-Daten. " : sources.length > 0 && `Daten von ${sources.length > 1 ? `${sources.slice(0, -1).join(", ")} und ${sources.at(-1)}` : sources[0]}. `)}
         {connection === "open" ? "Sie treffen laufend ein. " : ""}
         Atlas handelt nur mit Spielgeld und gibt Hinweise, keine Anlageberatung.
       </p>

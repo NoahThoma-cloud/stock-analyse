@@ -4,7 +4,7 @@ import { type QueryKey, keepPreviousData, useMutation, useQuery, useQueryClient 
 import { toast } from "sonner";
 import { api, errorText, sym } from "./api";
 import type {
-  AlertOut, AnalysisInfo, AnalysisOut, AuthStatus, Chart, FrameTrend, Fundamentals, Instrument, MarketRow, NewsItem, NotificationList,
+  AlertOut, AnalysisInfo, AnalysisOut, AuthStatus, Chart, CompanyEvents, FrameTrend, Fundamentals, Instrument, MarketRow, MyNews, NewsItem, NotificationList,
   OrderOut, PortfolioAnalytics, PortfolioHistory, PortfolioInfo, PortfolioView, RiskSettingsBody, Sentiment, SignalOut, SystemStatus,
   WatchlistRow,
 } from "./api-types";
@@ -40,6 +40,11 @@ export const useNews = (symbol?: string) =>
     queryFn: () => api<NewsItem[]>(symbol ? `/news?symbol=${sym(symbol)}` : "/news"),
     refetchInterval: 600 * SEC,
   });
+
+/** Meldungen und Berichtstermine zu Depot und Watchlist. */
+export const useMyNews = () => useQuery({ queryKey: ["my-news"], queryFn: () => api<MyNews>("/news/mine"), refetchInterval: 600 * SEC, staleTime: 120 * SEC });
+export const useEvents = (symbol: string, enabled: boolean) =>
+  useQuery({ queryKey: ["events", symbol], queryFn: () => api<CompanyEvents>(`/instruments/${sym(symbol)}/events`), enabled, staleTime: 3600 * SEC, retry: false });
 
 export interface SignalFilter {
   scope?: string;

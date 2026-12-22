@@ -14,6 +14,7 @@ import { Field, NumberField, Select } from "@/components/ui/field";
 import { Badge, ErrorNote, Load, PageHeader, Segments } from "@/components/ui/misc";
 import { api } from "@/lib/api";
 import type { CalculatorInput, CalculatorResult, Instrument } from "@/lib/api-types";
+import { CURRENCIES, type Currency } from "@/lib/currency";
 import { money, number, percent, price, quantity, roundPrice } from "@/lib/format";
 import { useQuote } from "@/lib/live";
 import { useAnalytics, useInstrument, usePortfolio, usePortfolios, useRiskSettings } from "@/lib/queries";
@@ -43,6 +44,7 @@ function Calculator() {
   const settings = useRiskSettings();
   const [source, setSource] = useState("");
   const [equity, setEquity] = useState<number | null>(5000);
+  const [own, setOwn] = useState<Currency>("EUR");
   const [instrument, setInstrument] = useState<Instrument | null>(null);
   const [direction, setDirection] = useState<"long" | "short">("long");
   const [entry, setEntry] = useState<number | null>(null);
@@ -54,6 +56,7 @@ function Calculator() {
   const info = useInstrument(instrument?.symbol ?? "");
   const quote = useQuote(instrument?.symbol ?? "", info.data?.quote);
   const depot = source === "own" ? null : (portfolios.data?.find((p) => p.id === source) ?? portfolios.data?.[0]);
+  const base = (depot?.currency as Currency | undefined) ?? own;
   const riskPct = risk ?? settings.data?.risk_per_trade_pct ?? null;
   useEffect(() => {
     if (instrument) setWhole(instrument.asset_class === "stock");
@@ -62,7 +65,7 @@ function Calculator() {
   const wrongSide = entry !== null && stop !== null && (direction === "long" ? stop >= entry : stop <= entry);
   const input: CalculatorInput | null =
     entry && stop && riskPct && !wrongSide && (depot || equity)
-      ? { direction, portfolio_id: depot?.id ?? null, equity: depot ? null : equity, symbol: instrument?.symbol ?? null, entry, stop, target, risk_pct: riskPct, whole_units: whole }
+      ? { direction, portfolio_id: depot?.id ?? null, equity: depot ? null : equity, currency: base, symbol: instrument?.symbol ?? null, entry, stop, target, risk_pct: riskPct, whole_units: whole }
       : null;
   const [settled, setSettled] = useState(input);
   const key = JSON.stringify(input);
@@ -71,7 +74,7 @@ function Calculator() {
     return () => clearTimeout(timer);
   }, [key]);
   const result = useQuery({ queryKey: ["calculator", settled], queryFn: () => api<CalculatorResult>("/risk/calculate", { body: settled }), enabled: !!settled, retry: false, placeholderData: (previous) => previous });
-  const unit = instrument?.currency ?? "EUR";
+  const unit = instrument?.currency ?? base;
   const paper = portfolios.data?.some((p) => p.kind === "paper");
 
   return (
@@ -91,8 +94,23 @@ function Calculator() {
               </Select>
             )}
           </Field>
-          {source === "own" && <NumberField label="Kapital" unit="EUR" value={equity} onChange={setEquity} />}
-          <SymbolField label="Instrument (optional)" value={instrument} onChange={setInstrument} hint="Ohne Auswahl rechnet Atlas in EUR" className="sm:col-span-2" />
+          {source === "own" && (
+            <>
+              <NumberField label="Kapital" unit={own} value={equity} onChange={setEquity} />
+              <Field label="Währung" className="sm:col-span-2">
+                {(id) => (
+                  <Select id={id} value={own} onChange={(e) => setOwn(e.target.value as Currency)}>
+                    {CURRENCIES.map(([code, label]) => (
+                      <option key={code} value={code}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </>
+          )}
+          <SymbolField label="Instrument (optional)" value={instrument} onChange={setInstrument} hint={`Ohne Auswahl rechnet Atlas in ${base}`} className="sm:col-span-2" />
           <NumberField
             label="Einstieg"
             unit={unit}
@@ -141,12 +159,13 @@ function Calculator() {
 
 function Result({ data, unit, instrument, onOrder }: { data: CalculatorResult; unit: string; instrument: Instrument | null; onOrder?: () => void }) {
   const s = data.sizing;
+  const cash = (value: number | null) => money(value, data.currency);
   const rows: [string, string][] = [
-    ["Verlust am Stop, inkl. Kosten", `${money(s.loss_at_stop)} (${percent(s.loss_at_stop_pct)})`],
-    ["Risikobudget", money(s.risk_budget)],
+    ["Verlust am Stop, inkl. Kosten", `${cash(s.loss_at_stop)} (${percent(s.loss_at_stop_pct)})`],
+    ["Risikobudget", cash(s.risk_budget)],
     ["Stop-Abstand", `${price(s.stop_distance, unit, instrument?.asset_class)} (${percent(s.stop_distance_pct)})`],
-    ["Positionswert", `${money(s.position_value)} (${percent(s.position_pct, { digits: 1 })})`],
-    ["Gewinn am Ziel", s.gain_at_target === null ? "–" : money(s.gain_at_target)],
+    ["Positionswert", `${cash(s.position_value)} (${percent(s.position_pct, { digits: 1 })})`],
+    ["Gewinn am Ziel", cash(s.gain_at_target)],
     ["Chance/Risiko brutto", s.risk_reward === null ? "–" : `${number(s.risk_reward, 2)} : 1`],
     ["Chance/Risiko nach Kosten", s.risk_reward_net === null ? "–" : `${number(s.risk_reward_net, 2)} : 1`],
     ["Nötige Trefferquote", s.break_even_hit_rate === null ? "–" : percent(s.break_even_hit_rate * 100, { digits: 0 })],
@@ -176,7 +195,7 @@ function Result({ data, unit, instrument, onOrder }: { data: CalculatorResult; u
       )}
       {data.fx !== 1 && (
         <p className="text-xs text-muted-foreground">
-          Umgerechnet mit 1 {unit} = {number(data.fx, 4)} EUR{data.fx_source && ` (${data.fx_source})`}.
+          Umgerechnet mit 1 {unit} = {number(data.fx, 4)} {data.currency}{data.fx_source && ` (${data.fx_source})`}.
         </p>
       )}
       {data.is_demo && <DemoNotice />}
@@ -244,11 +263,11 @@ function Exposure() {
                 <>
                   <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
                     <dt className="text-muted-foreground">Value at Risk 95 %</dt>
-                    <dd className="num text-right font-medium">{money(a.var95_amount)}</dd>
+                    <dd className="num text-right font-medium">{money(a.var95_amount, active?.currency)}</dd>
                     <dt className="text-muted-foreground">Value at Risk 99 %</dt>
-                    <dd className="num text-right font-medium">{money(a.var99_amount)}</dd>
+                    <dd className="num text-right font-medium">{money(a.var99_amount, active?.currency)}</dd>
                     <dt className="text-muted-foreground">Expected Shortfall 95 %</dt>
-                    <dd className="num text-right font-medium">{money(a.es95_amount)}</dd>
+                    <dd className="num text-right font-medium">{money(a.es95_amount, active?.currency)}</dd>
                     <dt className="text-muted-foreground">Volatilität pro Jahr</dt>
                     <dd className="num text-right font-medium">{percent(a.risk.volatility_annual_pct, { digits: 1 })}</dd>
                     <dt className="text-muted-foreground">Größter Rückgang</dt>
