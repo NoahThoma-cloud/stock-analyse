@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans/standard.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-background: #080b10;
+  --color-card: #111720;
+  --color-raised: #18202b;
+  --color-border: #202a36;
+  --color-line: #2f3c4c;
+  --color-foreground: #f4f7fa;
+  --color-muted-foreground: #8995a5;
+
+  --color-primary: #00d69a;
+  --color-primary-foreground: #04150f;
+  --color-up: #00d69a;
+  --color-down: #ff5364;
+  --color-destructive: #ff5364;
+  --color-warning: #f0b429;
+  --color-info: #5aa7f5;
+  --color-ring: #00d69a;
+
+  --color-stock: #338ced;
+  --color-etf: #e76624;
+  --color-crypto: #9887ef;
+  --color-forex: #d28e05;
+  --color-cash: #66758a;
+
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --animate-tick-up: tick-up 900ms ease-out;
+  --animate-tick-down: tick-down 900ms ease-out;
+
+  @keyframes tick-up {
+    from { background-color: rgb(0 214 154 / 0.24); }
+  }
+  @keyframes tick-down {
+    from { background-color: rgb(255 83 100 / 0.24); }
+  }
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html { color-scheme: dark; background: var(--color-background); }
+  body {
+    @apply bg-background text-foreground font-sans text-sm antialiased;
+    font-feature-settings: "ss01", "zero" 0;
+  }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  button:not(:disabled), [role="button"]:not(:disabled), select, summary { cursor: pointer; }
+  ::selection { background: rgb(0 214 154 / 0.3); }
+  h1, h2, h3 { text-wrap: balance; }
+  /* Rasterspalten dürfen schmaler werden als ihr Inhalt; Tabellen scrollen dann selbst. */
+  .grid > * { min-width: 0; }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
