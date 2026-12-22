@@ -1,0 +1,2 @@
+# Unter Windows stellt Git Zeilenenden sonst um, dann laufen Skripte und .env nicht mehr.
+* text=auto eol=lf
