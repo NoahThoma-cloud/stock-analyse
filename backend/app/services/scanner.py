@@ -13,7 +13,7 @@ from app.db import Database
 from app.logging import log
 from app.marketdata.instruments import UNIVERSE
 from app.marketdata.service import METERED, MarketData
-from app.marketdata.types import Capability, DataError, Quality, Timeframe
+from app.marketdata.types import Capability, DataError, NotOffered, Quality, Timeframe
 from app.models import Position, Signal, WatchlistItem
 from app.quant.signals import SignalResult, detect
 from app.quant.technicals import Technicals
@@ -40,6 +40,8 @@ async def scan_symbol(md: MarketData, symbol: str, timeframes: list[Timeframe]) 
     for tf in needed:
         try:
             loaded[tf] = await technicals(md, symbol, tf)
+        except NotOffered:
+            continue
         except DataError as err:
             if tf in timeframes:
                 errors.append(f"{symbol} {tf.value}: {err}")

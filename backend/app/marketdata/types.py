@@ -167,7 +167,7 @@ class DataUnavailable(DataError):
     pass
 
 
-class NotOffered(DataError):
+class NotOffered(DataUnavailable):
     """Der Anbieter führt diese Zeiteinheit grundsätzlich nicht. Das ist keine Störung."""
 
 

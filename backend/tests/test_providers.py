@@ -13,6 +13,7 @@ from app.db import get_db
 from app.marketdata.instruments import UNIVERSE
 from app.marketdata.service import MarketData
 from app.marketdata.types import DataUnavailable, Quality, Timeframe
+from app.services.scanner import scan_symbol
 
 BTC, AAPL, EURUSD = "BTC-EUR", "AAPL", "EUR-USD"
 
@@ -75,6 +76,9 @@ async def test_outage_shows_stale_data_never_demo(make, net):
     await md.cache.redis.flushdb()
     with pytest.raises(DataUnavailable, match=r"nicht erreichbar|HTTP 500"):
         await md.quote(BTC)
+    net.get("https://data-api.binance.vision/api/v3/klines").respond(500)
+    _, gaps = await scan_symbol(md, BTC, [Timeframe.H1])
+    assert len(gaps) == 1, "Ein Ausfall bleibt sichtbar, auch wenn die Ersatzquelle diese Zeiteinheit nicht führt"
 
 
 async def test_coingecko_steps_in_for_binance(make, net):
@@ -114,6 +118,8 @@ async def test_frankfurter_is_marked_as_reference_rate(make, net):
         await md.candles(EURUSD, Timeframe.H1)
     status = {p["name"]: p["error"] for p in md.provider_status()}
     assert status["frankfurter"] is None, "Eine nicht angebotene Zeiteinheit ist keine Störung"
+    _, gaps = await scan_symbol(md, EURUSD, [Timeframe.H1, Timeframe.H4])
+    assert gaps == [], "Der Scanner meldet nur echte Datenlücken"
     assert (await md.fx("USD", "EUR")).rate == pytest.approx(1 / 1.11)
     assert (await md.fx("EUR", "EUR")).rate == 1
 

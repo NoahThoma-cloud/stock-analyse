@@ -314,7 +314,7 @@ class MarketData:
         async with self._locks[key]:
             if series := await cached(ttl):
                 return _tail(series, limit)
-            messages = []
+            messages, offered = [], False
             for provider in chain:
                 try:
                     series = await provider.candles(inst, timeframe, FETCH_BARS)
@@ -323,11 +323,13 @@ class MarketData:
                 except DataError as err:
                     messages.append(str(err))
                     if not isinstance(err, NotOffered):
+                        offered = True
                         self._note(provider, str(err))
                     continue
                 except (KeyError, ValueError, TypeError, IndexError) as err:
                     log.error("provider_format", provider=provider.name, error=repr(err))
                     messages.append(f"{provider.label}: unerwartetes Antwortformat.")
+                    offered = True
                     self._note(provider, "Unerwartetes Antwortformat.")
                     continue
                 self._note(provider, None)
@@ -335,7 +337,8 @@ class MarketData:
                 return _tail(series, limit)
             if stale := await cached(KEEP):
                 return _tail(stale.model_copy(update={"stale": True}), limit)
-        raise DataUnavailable(messages[0] if len(messages) == 1 else " · ".join(dict.fromkeys(messages)))
+        text = " · ".join(dict.fromkeys(messages))
+        raise DataUnavailable(text) if offered else NotOffered(text)
 
     # --- Fundamentaldaten und News ----------------------------------------------
 
