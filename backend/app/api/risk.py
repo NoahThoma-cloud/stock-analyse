@@ -48,6 +48,8 @@ class CalculatorInput(BaseModel):
     portfolio_id: uuid.UUID | None = None
     """Mit Depot: Kapital, Barbestand und Bestandsrisiken kommen aus dem Depot."""
     equity: float | None = Field(default=None, gt=0, le=1e9)
+    currency: Literal["EUR", "CHF", "USD"] = "EUR"
+    """Währung des eingegebenen Kapitals; mit Depot gilt dessen Währung."""
     symbol: str | None = None
     entry: float = Field(gt=0)
     stop: float = Field(gt=0)
@@ -102,7 +104,8 @@ async def calculate(
     if not equity:
         raise HTTPException(422, "Bitte ein Depot mit Kapital wählen oder das Kapital eingeben.")
     inst = await md.instrument(body.symbol) if body.symbol else None
-    fx = await md.fx(inst.currency, "EUR") if inst else None
+    currency = view.base_currency if view else body.currency
+    fx = await md.fx(inst.currency, currency) if inst else None
     rate = fx.rate if fx else 1.0
     try:
         sizing = size_position(
@@ -127,7 +130,7 @@ async def calculate(
         sizing=sizing,
         check=check,
         equity=equity,
-        currency="EUR",
+        currency=currency,
         fx=rate,
         fx_source=fx.source if fx else None,
         is_demo=bool(view and view.is_demo) or bool(fx and fx.quality == "demo"),

@@ -40,7 +40,8 @@ class Settings(BaseSettings):
     twelvedata_api_key: SecretStr | None = None
     twelvedata_per_minute: int = 8
     twelvedata_per_day: int = 800
-    twelvedata_quote_ttl: int = 240
+    twelvedata_quote_ttl: int = 120
+    """Kürzester Abstand zwischen zwei Kursabrufen. Bei vielen Werten streckt Atlas ihn automatisch."""
     twelvedata_realtime: bool = False
     """Nur aktivieren, wenn der eigene Tarif tatsächlich Echtzeitdaten enthält."""
     fmp_url: str = "https://financialmodelingprep.com/stable"
@@ -52,8 +53,14 @@ class Settings(BaseSettings):
     news_rss_feeds: str = (
         "EZB|https://www.ecb.europa.eu/rss/press.html,"
         "Federal Reserve|https://www.federalreserve.gov/feeds/press_all.xml,"
-        "CoinDesk|https://www.coindesk.com/arc/outboundfeeds/rss/"
+        "CoinDesk|https://www.coindesk.com/arc/outboundfeeds/rss/,"
+        "Google News|https://news.google.com/rss/search?q={query}+when:7d&hl=de&gl=CH&ceid=CH:de"
     )
+    """`Name|Adresse`, mit Komma getrennt. Adressen mit {query} oder {symbol} gelten je Aktie."""
+    enable_sec: bool = True
+    """Pflichtmeldungen, Berichtstermine und Bilanzzahlen der US-Börsenaufsicht, kostenlos."""
+    sec_contact: str | None = None
+    """Freiwillig: Mit einer Kontaktadresse öffnet die SEC ihr Verzeichnis aller US-Firmen. Sie geht nur an sec.gov."""
 
     # --- KI-Analyst -----------------------------------------------------------
     anthropic_api_key: SecretStr | None = None

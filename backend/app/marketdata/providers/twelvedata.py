@@ -1,5 +1,6 @@
 """Twelve Data – Aktien, ETFs, Forex, Krypto. Jedes Symbol kostet einen Credit."""
 
+import re
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -13,6 +14,7 @@ from app.marketdata.types import (
     CandleSeries,
     Capability,
     Instrument,
+    NotInPlan,
     Provider,
     ProviderError,
     Quality,
@@ -33,9 +35,17 @@ _INTERVAL = {
 _TYPES = {"common stock": AssetClass.STOCK, "etf": AssetClass.ETF, "american depositary receipt": AssetClass.STOCK}
 
 
+def _paywalled(row: dict[str, Any]) -> bool:
+    """„… is available starting with the Grow plan“ kommt je nach Endpunkt mit 403 oder 404."""
+    text = str(row.get("message", "")).lower()
+    return row.get("status") == "error" and row.get("code") != 429 and re.search(r"\bplans?\b", text) is not None
+
+
 class TwelveDataProvider(Provider):
     name = "twelvedata"
     label = "Twelve Data"
+    metered = True
+    deep_history = True
 
     def __init__(
         self,
@@ -51,9 +61,15 @@ class TwelveDataProvider(Provider):
         self.headers = {"Authorization": f"apikey {api_key}"}
         self.per_minute, self.per_day = per_minute, per_day
         self.quality = Quality.REALTIME if realtime else Quality.DELAYED
+        self._denied: dict[str, float] = {}
 
     def supports(self, inst: Instrument, cap: Capability) -> bool:
         return inst.at(self.name) is not None and cap in (Capability.QUOTE, Capability.CANDLES)
+
+    def denied(self, inst: Instrument) -> str | None:
+        if time.monotonic() - self._denied.get(inst.symbol, -86400.0) < 86400:
+            return f"{self.label}: {inst.symbol} ist in deinem Tarif nicht enthalten (gratis sind US-Börsen)."
+        return None
 
     @property
     def can_search(self) -> bool:
@@ -62,7 +78,9 @@ class TwelveDataProvider(Provider):
     async def _get(self, path: str, params: dict[str, Any], cost: int) -> Any:
         if cost and not await self.cache.spend(self.name, cost, per_minute=self.per_minute, per_day=self.per_day):
             raise RateLimited(f"{self.label}: eigenes Abrufkontingent ausgeschöpft.")
-        data = await get_json(self.client, self.label, f"{self.url}/{path}", params=params, headers=self.headers)
+        data = await get_json(
+            self.client, self.label, f"{self.url}/{path}", errors_in_body=True, params=params, headers=self.headers
+        )
         if isinstance(data, dict) and data.get("status") == "error":
             self._raise(data)
         return data
@@ -70,18 +88,32 @@ class TwelveDataProvider(Provider):
     def _raise(self, data: dict[str, Any]) -> None:
         if data.get("code") == 429:
             raise RateLimited(f"{self.label}: Abruflimit erreicht.")
+        if _paywalled(data):
+            raise NotInPlan(f"{self.label}: im eigenen Tarif nicht enthalten.")
         if data.get("code") in (401, 403):
-            raise ProviderError(f"{self.label}: Schlüssel ungültig oder Symbol nicht im Tarif enthalten.")
+            raise ProviderError(f"{self.label}: Schlüssel ungültig oder Zugriff gesperrt.")
         raise ProviderError(f"{self.label}: Symbol oder Zeitraum nicht verfügbar.")
 
     async def quotes(self, instruments: list[Instrument]) -> dict[str, Quote]:
-        batch = instruments[: self.per_minute]
+        wanted = [i for i in instruments if self.denied(i) is None][: self.per_minute]
+        if not wanted:
+            return {}
+        granted = await self.cache.take(self.name, len(wanted), per_minute=self.per_minute, per_day=self.per_day)
+        if not granted:
+            raise RateLimited(f"{self.label}: eigenes Abrufkontingent ausgeschöpft.")
+        batch = wanted[:granted]
         codes = [i.at(self.name) or "" for i in batch]
-        data = await self._get("quote", {"symbol": ",".join(codes)}, cost=len(batch))
+        try:
+            data = await self._get("quote", {"symbol": ",".join(codes)}, cost=0)
+        except NotInPlan:
+            self._denied.update({i.symbol: time.monotonic() for i in batch})
+            return {}
         rows = {codes[0]: data} if len(batch) == 1 else data
         out = {}
         for inst, code in zip(batch, codes, strict=True):
             r = rows.get(code)
+            if r and _paywalled(r):
+                self._denied[inst.symbol] = time.monotonic()
             if not r or r.get("status") == "error" or num(r.get("close")) is None:
                 continue
             out[inst.symbol] = Quote(
@@ -102,17 +134,23 @@ class TwelveDataProvider(Provider):
         return out
 
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
-        data = await self._get(
-            "time_series",
-            {
-                "symbol": inst.at(self.name),
-                "interval": _INTERVAL[timeframe],
-                "outputsize": min(limit, 5000),
-                "timezone": "UTC",
-                "order": "ASC",
-            },
-            cost=1,
-        )
+        if reason := self.denied(inst):
+            raise NotInPlan(reason)
+        try:
+            data = await self._get(
+                "time_series",
+                {
+                    "symbol": inst.at(self.name),
+                    "interval": _INTERVAL[timeframe],
+                    "outputsize": min(limit, 5000),
+                    "timezone": "UTC",
+                    "order": "ASC",
+                },
+                cost=1,
+            )
+        except NotInPlan:
+            self._denied[inst.symbol] = time.monotonic()
+            raise NotInPlan(self.denied(inst)) from None
         rows = data.get("values") or []
         times = [int(datetime.fromisoformat(r["datetime"]).replace(tzinfo=UTC).timestamp()) for r in rows]
         volumes = [num(r.get("volume")) or 0.0 for r in rows]

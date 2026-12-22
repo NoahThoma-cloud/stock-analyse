@@ -1,5 +1,6 @@
 """HTTP-Hilfen für Anbieter: einheitliche Fehler, keine Schlüssel in Meldungen."""
 
+import contextlib
 from datetime import UTC, datetime
 from typing import Any
 
@@ -18,7 +19,10 @@ def make_client() -> httpx.AsyncClient:
     )
 
 
-async def get_json(client: httpx.AsyncClient, label: str, url: str, **kwargs: Any) -> Any:
+async def get_json(
+    client: httpx.AsyncClient, label: str, url: str, *, errors_in_body: bool = False, **kwargs: Any
+) -> Any:
+    """`errors_in_body`: Der Anbieter erklärt Fehler im JSON-Text; der Aufrufer wertet ihn aus."""
     try:
         response = await client.get(url, **kwargs)
     except httpx.HTTPError as err:
@@ -26,6 +30,10 @@ async def get_json(client: httpx.AsyncClient, label: str, url: str, **kwargs: An
         raise ProviderError(f"{label} ist nicht erreichbar.") from err
     if response.status_code in (418, 429):
         raise RateLimited(f"{label}: Abruflimit erreicht.")
+    if errors_in_body and 400 <= response.status_code < 500:
+        with contextlib.suppress(ValueError):
+            if isinstance(body := response.json(), dict):
+                return body
     if response.status_code in (401, 403):
         raise ProviderError(f"{label} hat den Zugriff abgelehnt (API-Schlüssel oder Tarif prüfen).")
     if response.status_code >= 400:

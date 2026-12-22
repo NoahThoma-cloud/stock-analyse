@@ -63,6 +63,7 @@ class NotificationOut(BaseModel):
     title: str
     body: str
     symbol: str | None
+    url: str | None
     created_at: datetime
     read_at: datetime | None
 

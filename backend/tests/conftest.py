@@ -14,13 +14,14 @@ os.environ.update(
 
 import httpx
 import pytest
+import respx
 from sqlalchemy import text
 
 from app.ai.analyst import Analyst
 from app.ai.claude import Claude
 from app.api.ws import Hub
 from app.cache import get_cache
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import get_db
 from app.main import app
 from app.marketdata.service import MarketData
@@ -72,3 +73,27 @@ async def api(anon):
 @pytest.fixture
 async def paper(api):
     return (await api.get("/portfolios")).json()[0]["id"]
+
+
+@pytest.fixture
+async def make(services):
+    made = []
+
+    def build(**kw) -> MarketData:
+        md = MarketData(
+            Settings(_env_file=None, **{"data_mode": "auto", "news_rss_feeds": "", "enable_sec": False, **kw}),
+            get_cache(),
+            get_db(),
+        )
+        made.append(md)
+        return md
+
+    yield build
+    for md in made:
+        await md.close()
+
+
+@pytest.fixture
+def net():
+    with respx.mock(assert_all_called=False) as mock:
+        yield mock

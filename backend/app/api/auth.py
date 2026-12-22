@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, StringConstraints
@@ -44,6 +44,7 @@ class SetupInput(BaseModel):
     email: Email
     password: Password
     starting_capital: Decimal = Field(default=Decimal(5000), ge=100, le=1_000_000)
+    currency: Literal["EUR", "CHF", "USD"] = "EUR"
 
 
 class PasswordChange(BaseModel):
@@ -84,6 +85,7 @@ async def register(
             user_id=user.id,
             name="Paper-Konto",
             kind="paper",
+            base_currency=body.currency,
             cash=body.starting_capital,
             deposited=body.starting_capital,
         )

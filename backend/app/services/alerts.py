@@ -13,6 +13,7 @@ from app.models import AlertRule, Portfolio, Position, Signal, WatchlistItem
 from app.quant.signals import DETECTORS
 from app.quant.text import num, price
 from app.services.notify import notify
+from app.services.splits import suspicious
 
 COOLDOWN = timedelta(hours=6)
 
@@ -57,6 +58,8 @@ async def check_quotes(session: AsyncSession, md: MarketData, cache: Cache) -> N
         # Veraltete Kurse dürfen keinen Alarm auslösen.
         if quote is None or quote.stale or not (message := rule_hit(rule, quote)):
             continue
+        if await suspicious(session, await md.instrument(quote.symbol), quote):
+            continue
         rule.last_triggered_at, rule.active = now, rule.repeat
         await notify(
             session,
@@ -90,7 +93,9 @@ async def check_manual_stops(session: AsyncSession, md: MarketData, cache: Cache
             hit = ("stop", "Stop-Loss erreicht", float(position.stop_loss), "critical")
         elif position.take_profit is not None and quote.price >= float(position.take_profit):
             hit = ("target", "Kursziel erreicht", float(position.take_profit), "success")
-        if hit is None or not await cache.redis.set(f"warned:{position.id}:{hit[0]}", "1", nx=True, ex=86400):
+        if hit is None or await suspicious(session, await md.instrument(position.symbol), quote):
+            continue
+        if not await cache.redis.set(f"warned:{position.id}:{hit[0]}", "1", nx=True, ex=86400):
             continue
         await notify(
             session,

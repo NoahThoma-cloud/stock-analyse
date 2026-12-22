@@ -12,7 +12,7 @@ from app.config import Settings
 from app.db import Database
 from app.logging import log
 from app.marketdata.instruments import UNIVERSE
-from app.marketdata.service import METERED, MarketData
+from app.marketdata.service import MarketData
 from app.marketdata.types import Capability, DataError, NotOffered, Quality, Timeframe
 from app.models import Position, Signal, WatchlistItem
 from app.quant.signals import SignalResult, detect
@@ -58,11 +58,7 @@ async def scan_universe(session: AsyncSession, md: MarketData) -> list[str]:
     """Watchlists und Bestände immer; der restliche Markt nur, wenn der Anbieter keine Kontingente zählt."""
     watched = set(await session.scalars(select(WatchlistItem.symbol).distinct()))
     watched |= set(await session.scalars(select(Position.symbol).distinct()))
-    free = {
-        s
-        for s, inst in UNIVERSE.items()
-        if (chain := md.route(inst, Capability.CANDLES)) and chain[0].name not in METERED
-    }
+    free = {s for s, inst in UNIVERSE.items() if (chain := md.route(inst, Capability.CANDLES)) and not chain[0].metered}
     return sorted(watched | free, key=lambda s: (s not in watched, s))
 
 

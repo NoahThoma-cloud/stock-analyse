@@ -117,7 +117,7 @@ async def test_chart_for_every_timeframe(api, timeframe):
 async def test_unknown_symbol_and_missing_fundamentals(api):
     assert (await api.get("/instruments/NOPE")).status_code == 503
     r = await api.get("/instruments/AAPL/fundamentals")
-    assert r.status_code == 503 and "FMP" in r.json()["detail"]
+    assert r.status_code == 503 and "Bilanzzahlen" in r.json()["detail"]
 
 
 async def test_watchlist(api):

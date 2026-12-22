@@ -35,6 +35,10 @@ _BASE = {
     "JPM": 210,
     "JNJ": 155,
     "XOM": 112,
+    "AVGO": 230, "AMD": 160, "ORCL": 170, "CRM": 290, "ADBE": 480, "PLTR": 60, "NFLX": 700, "DIS": 105,
+    "V": 290, "MA": 500, "BRK.B": 460, "GS": 520, "LLY": 850, "UNH": 540, "PFE": 28, "COST": 900,
+    "WMT": 85, "KO": 65, "PG": 168, "MCD": 295, "NKE": 78, "CAT": 370, "BA": 165, "CVX": 155,
+    "NVS": 110, "UBS": 31, "ALC": 88, "LOGI": 86, "ONON": 48, "SAP": 240, "DB": 17, "BNTX": 112, "VT": 118,
     "SAP.DE": 220,
     "SIE.DE": 185,
     "ALV.DE": 290,
@@ -58,7 +62,7 @@ _BASE = {
     "GBP-USD": 1.28,
     "USD-JPY": 151,
     "USD-CHF": 0.88,
-}
+}  # fmt: skip
 _DAILY_VOL = {AssetClass.STOCK: 0.017, AssetClass.ETF: 0.009, AssetClass.CRYPTO: 0.032, AssetClass.FOREX: 0.0045}
 _OCTAVES = [60.0 * 2**k for k in range(21)]
 _SUB = 12
@@ -212,7 +216,7 @@ class DemoProvider(Provider):
         texts = [
             "Beispielmeldung: Hier erscheinen Nachrichten, sobald eine News-Quelle verbunden ist",
             "Beispielmeldung: Notenbank-Mitteilungen kommen aus den RSS-Feeds von EZB und Fed",
-            "Beispielmeldung: Unternehmensnachrichten benötigen einen FMP- oder Alpha-Vantage-Schlüssel",
+            "Beispielmeldung: Pflichtmeldungen kommen kostenlos von der US-Börsenaufsicht SEC",
         ]
         return [
             NewsItem(

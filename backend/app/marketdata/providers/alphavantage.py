@@ -1,17 +1,22 @@
 """Alpha Vantage – Reserve für Aktien/ETFs (Tageskurse), Fundamentaldaten und News. 25 Abrufe/Tag im Gratistarif."""
 
+import csv
+import io
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
 
 from app.cache import Cache
+from app.marketdata.hours import exchange_of, session
 from app.marketdata.http import from_ts, get_json, num
 from app.marketdata.types import (
     AssetClass,
     CandleSeries,
     Capability,
+    CompanyEvents,
+    DataUnavailable,
     FundamentalMetric,
     Fundamentals,
     Instrument,
@@ -41,9 +46,14 @@ _OVERVIEW = [
 ]
 
 
+_MOMENT = {"pre-market": ", vor Börsenbeginn", "post-market": ", nach Börsenschluss"}
+
+
 class AlphaVantageProvider(Provider):
     name = "alphavantage"
     label = "Alpha Vantage"
+    metered = True
+    news_ttl = 6 * 3600
 
     def __init__(self, client: httpx.AsyncClient, url: str, api_key: str, cache: Cache, per_day: int) -> None:
         self.client, self.url, self.cache, self.per_day = client, url, cache, per_day
@@ -54,6 +64,8 @@ class AlphaVantageProvider(Provider):
             return False
         if cap is Capability.FUNDAMENTALS:
             return inst.asset_class is AssetClass.STOCK
+        if cap is Capability.EVENTS:
+            return inst.asset_class is AssetClass.STOCK and inst.currency == "USD"
         return cap in (Capability.QUOTE, Capability.CANDLES, Capability.NEWS)
 
     @property
@@ -70,26 +82,44 @@ class AlphaVantageProvider(Provider):
             raise ProviderError(f"{self.label}: Symbol nicht verfügbar.")
         return data
 
+    async def _daily(self, inst: Instrument) -> dict[str, dict[str, str]]:
+        """Tageskerzen, kurz zwischengespeichert: Kurs und Chart teilen sich so einen Abruf."""
+        key = f"av:daily:{inst.symbol}"
+        if (hit := await self.cache.get(key)) and hit[1] < 900:
+            return hit[0]
+        # `compact` = letzte 100 Tage; `full` ist im Gratistarif nicht enthalten.
+        data = await self._get(function="TIME_SERIES_DAILY", symbol=inst.at(self.name), outputsize="compact")
+        rows = data.get("Time Series (Daily)") or {}
+        if rows:
+            await self.cache.put(key, rows, 900)
+        return rows
+
     async def quotes(self, instruments: list[Instrument]) -> dict[str, Quote]:
-        out = {}
+        out: dict[str, Quote] = {}
         for inst in instruments:
-            r = (await self._get(function="GLOBAL_QUOTE", symbol=inst.at(self.name))).get("Global Quote") or {}
-            price = num(r.get("05. price"))
-            if price is None:
+            try:
+                rows = sorted((await self._daily(inst)).items())[-2:]
+            except ProviderError:
+                if out:  # Kontingent mitten in der Liste erschöpft: Das bisher Geladene bleibt.
+                    break
+                raise
+            if not rows:
                 continue
-            day = datetime.fromisoformat(r["07. latest trading day"]).replace(tzinfo=UTC)
+            day, r = rows[-1]
+            price, before = float(r["4. close"]), float(rows[0][1]["4. close"]) if len(rows) == 2 else None
+            closed = session(exchange_of(inst), date.fromisoformat(day))
             out[inst.symbol] = Quote(
                 symbol=inst.symbol,
                 price=price,
                 currency=inst.currency,
-                change=num(r.get("09. change")),
-                change_pct=num((r.get("10. change percent") or "").rstrip("%")),
-                open=num(r.get("02. open")),
-                high=num(r.get("03. high")),
-                low=num(r.get("04. low")),
-                volume=num(r.get("06. volume")),
+                change=price - before if before else None,
+                change_pct=(price / before - 1) * 100 if before else None,
+                open=num(r.get("1. open")),
+                high=num(r.get("2. high")),
+                low=num(r.get("3. low")),
+                volume=num(r.get("5. volume")),
                 volume_unit="Stück",
-                as_of=day,
+                as_of=min(closed[1].astimezone(UTC), datetime.now(UTC)) if closed else datetime.now(UTC),
                 source=self.label,
                 quality=Quality.EOD,
             )
@@ -98,14 +128,12 @@ class AlphaVantageProvider(Provider):
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
         if timeframe not in (Timeframe.D1, Timeframe.W1):
             raise NotOffered(f"{self.label} wird hier nur für Tages- und Wochenkurse verwendet.")
-        fn, key = (
-            ("TIME_SERIES_DAILY", "Time Series (Daily)")
-            if timeframe is Timeframe.D1
-            else ("TIME_SERIES_WEEKLY", "Weekly Time Series")
-        )
-        # `compact` = letzte 100 Tage; `full` ist im Gratistarif nicht enthalten.
-        data = await self._get(function=fn, symbol=inst.at(self.name), outputsize="compact")
-        rows = sorted((data.get(key) or {}).items())[-limit:]
+        if timeframe is Timeframe.D1:
+            found = await self._daily(inst)
+        else:
+            data = await self._get(function="TIME_SERIES_WEEKLY", symbol=inst.at(self.name))
+            found = data.get("Weekly Time Series") or {}
+        rows = sorted(found.items())[-limit:]
         times = [int(datetime.fromisoformat(d).replace(tzinfo=UTC).timestamp()) for d, _ in rows]
         if timeframe is Timeframe.W1:
             times = [t - datetime.fromtimestamp(t, UTC).weekday() * 86400 for t in times]
@@ -123,6 +151,39 @@ class AlphaVantageProvider(Provider):
             source=self.label,
             quality=Quality.EOD,
             as_of=from_ts(times[-1] + 86400 if times else time.time()),
+        )
+
+    async def _calendar(self) -> dict[str, list[str]]:
+        """Berichtstermine aller US-Firmen für drei Monate; ein Abruf pro Tag genügt für alle Aktien."""
+        if (hit := await self.cache.get("av:calendar")) and hit[1] < 86400:
+            return hit[0]
+        if not await self.cache.spend(self.name, 1, per_day=self.per_day):
+            raise RateLimited(f"{self.label}: eigenes Tageskontingent ausgeschöpft.")
+        params = {"function": "EARNINGS_CALENDAR", "horizon": "3month", "apikey": self._key}
+        try:
+            response = await self.client.get(self.url, params=params)
+            response.raise_for_status()
+        except httpx.HTTPError as err:
+            raise ProviderError(f"{self.label} ist nicht erreichbar.") from err
+        rows = csv.DictReader(io.StringIO(response.text))
+        if "reportDate" not in (rows.fieldnames or []):
+            raise ProviderError(f"{self.label}: Terminkalender nicht verfügbar.")
+        found: dict[str, list[str]] = {}
+        for r in rows:
+            found.setdefault(r["symbol"], [r["reportDate"], r.get("timeOfTheDay") or ""])
+        await self.cache.put("av:calendar", found, 7 * 86400)
+        return found
+
+    async def events(self, inst: Instrument) -> CompanyEvents:
+        entry = (await self._calendar()).get(inst.at(self.name) or "")
+        if entry is None:
+            raise DataUnavailable(f"{self.label} kennt keinen Berichtstermin in den nächsten drei Monaten.")
+        return CompanyEvents(
+            symbol=inst.symbol,
+            next_report=date.fromisoformat(entry[0]),
+            estimated=False,
+            basis=f"laut {self.label}" + _MOMENT.get(entry[1], ""),
+            source=self.label,
         )
 
     async def fundamentals(self, inst: Instrument) -> Fundamentals:

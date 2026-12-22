@@ -202,6 +202,27 @@ class Signal(IdMixin, Base):
     data: Mapped[dict[str, Any]]
 
 
+class PriceAnchor(Base):
+    """Letzte bekannte Schlusskurse je Aktie. Weichen dieselben Tage später ab, gab es einen Aktiensplit."""
+
+    __tablename__ = "price_anchors"
+
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    source: Mapped[str] = mapped_column(String(24))
+    closes: Mapped[dict[str, Any]]
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=text("now()"))
+
+
+class StockSplit(IdMixin, Base):
+    __tablename__ = "stock_splits"
+    __table_args__ = (UniqueConstraint("symbol", "effective_at"),)
+
+    symbol: Mapped[str] = mapped_column(String(32))
+    factor: Mapped[Decimal] = mapped_column(Price)
+    """Neue Stücke je alter Aktie: 10 bei einem Split 10:1, 0,1 bei einer Zusammenlegung."""
+    effective_at: Mapped[datetime]
+
+
 class AlertRule(IdMixin, Base):
     __tablename__ = "alert_rules"
 
@@ -217,7 +238,10 @@ class AlertRule(IdMixin, Base):
 
 class Notification(IdMixin, Base):
     __tablename__ = "notifications"
-    __table_args__ = (Index("ix_notifications_user_time", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_notifications_user_time", "user_id", "created_at"),
+        UniqueConstraint("user_id", "ref", name="uq_notifications_ref"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(24))
@@ -225,6 +249,9 @@ class Notification(IdMixin, Base):
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str] = mapped_column(Text)
     symbol: Mapped[str | None] = mapped_column(String(32))
+    url: Mapped[str | None] = mapped_column(Text)
+    ref: Mapped[str | None] = mapped_column(String(120))
+    """Gegenstand des Hinweises. Dieselbe Meldung erreicht einen Benutzer nur einmal."""
     read_at: Mapped[datetime | None]
 
 

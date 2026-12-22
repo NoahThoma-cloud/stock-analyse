@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cache import Cache
@@ -16,11 +17,30 @@ async def notify(
     *,
     symbol: str | None = None,
     severity: str = "info",
-) -> None:
-    """Speichert eine Benachrichtigung und schickt sie sofort an offene Browserfenster."""
-    row = Notification(user_id=user_id, kind=kind, title=title[:200], body=body, symbol=symbol, severity=severity)
-    session.add(row)
-    await session.flush()
+    url: str | None = None,
+    ref: str | None = None,
+) -> bool:
+    """Speichert eine Benachrichtigung und schickt sie sofort an offene Browserfenster.
+
+    Mit `ref` erscheint derselbe Hinweis je Benutzer nur einmal; dann ist das Ergebnis False.
+    """
+    row = await session.scalar(
+        insert(Notification)
+        .values(
+            user_id=user_id,
+            kind=kind,
+            title=title[:200],
+            body=body,
+            symbol=symbol,
+            severity=severity,
+            url=url,
+            ref=ref,
+        )
+        .on_conflict_do_nothing(constraint="uq_notifications_ref")
+        .returning(Notification)
+    )
+    if row is None:
+        return False
     await cache.publish(
         {
             "type": "notification",
@@ -32,8 +52,10 @@ async def notify(
                 "title": row.title,
                 "body": body,
                 "symbol": symbol,
+                "url": url,
                 "created_at": row.created_at,
                 "read_at": None,
             },
         }
     )
+    return True

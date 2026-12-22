@@ -24,10 +24,12 @@ from app.marketdata.service import MarketData
 from app.marketdata.types import Quote
 from app.models import AlertRule, Order, Portfolio, Position
 from app.services.alerts import announce_signals, check_manual_stops, check_quotes
+from app.services.news import announce_news
 from app.services.orders import process_paper_accounts
 from app.services.portfolio import load_portfolio, take_snapshot, value_portfolio
 from app.services.scanner import run_scan
 from app.services.sentiment import market_sentiment
+from app.services.splits import check_splits
 
 LOCK_KEY = "atlas:worker-lock"
 LOCK_SECONDS = 30
@@ -50,6 +52,9 @@ class Worker:
                 tasks.create_task(self._loop("rules", 5, self._rules))
                 tasks.create_task(self._loop("scan", self.settings.scanner_interval_minutes * 60, self._scan))
                 tasks.create_task(self._loop("snapshot", 1800, self._snapshots))
+                tasks.create_task(self._loop("splits", 900, self._splits))
+                tasks.create_task(self._loop("news", 900, self._news))
+                tasks.create_task(self._loop("closes", 60, self.md.fill_closes))
                 if any(isinstance(p, BinanceProvider) for p in self.md.providers):
                     tasks.create_task(self._stream_binance())
         finally:
@@ -136,6 +141,12 @@ class Worker:
         async with self.db.session() as session:
             await announce_signals(session, self.cache, fresh)
         await market_sentiment(self.md, self.cache)
+
+    async def _splits(self) -> None:
+        await check_splits(self.db, self.md, self.cache)
+
+    async def _news(self) -> None:
+        await announce_news(self.db, self.md, self.cache)
 
     async def _snapshots(self) -> None:
         async with self.db.session() as session:

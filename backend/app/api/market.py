@@ -11,6 +11,7 @@ from app.api.deps import CacheDep, Md
 from app.marketdata.hours import is_open
 from app.marketdata.types import (
     CandleSeries,
+    CompanyEvents,
     DataError,
     Fundamentals,
     Instrument,
@@ -21,6 +22,7 @@ from app.marketdata.types import (
 from app.models import WatchlistItem
 from app.quant.technicals import Technicals
 from app.security import AppSettings, CurrentUser, Session
+from app.services.news import MyNews, my_news, own_symbols
 from app.services.scanner import technicals
 from app.services.sentiment import Sentiment, market_sentiment
 
@@ -144,8 +146,8 @@ def _clean(values: np.ndarray, limit: int) -> list[float | None]:
     return [float(v) if np.isfinite(v) else None for v in values[-limit:]]
 
 
-async def _rows(md: Md, instruments: list[Instrument]) -> list[MarketRow]:
-    quotes, errors = await md.quotes([i.symbol for i in instruments])
+async def _rows(md: Md, instruments: list[Instrument], lazy: bool = False) -> list[MarketRow]:
+    quotes, errors = await md.quotes([i.symbol for i in instruments], lazy=lazy)
     return [
         MarketRow(instrument=i, quote=quotes.get(i.symbol), error=errors.get(i.symbol), market_open=is_open(i))
         for i in instruments
@@ -170,7 +172,7 @@ async def system_status(_: CurrentUser, md: Md, cache: CacheDep, settings: AppSe
 
 @router.get("/markets")
 async def markets(_: CurrentUser, md: Md) -> list[MarketRow]:
-    return await _rows(md, await md.instruments())
+    return await _rows(md, await md.instruments(), lazy=True)
 
 
 @router.get("/search")
@@ -230,6 +232,18 @@ async def timeframes(symbol: str, _: CurrentUser, md: Md) -> list[FrameTrend]:
 @router.get("/instruments/{symbol}/fundamentals")
 async def fundamentals(symbol: str, _: CurrentUser, md: Md) -> Fundamentals:
     return await md.fundamentals(symbol)
+
+
+@router.get("/instruments/{symbol}/events")
+async def events(symbol: str, _: CurrentUser, md: Md) -> CompanyEvents:
+    """Letzter und nächster Berichtstermin. Schätzungen sind als solche gekennzeichnet."""
+    return await md.events(symbol)
+
+
+@router.get("/news/mine")
+async def mine(user: CurrentUser, session: Session, md: Md) -> MyNews:
+    """Meldungen zu Beständen und Watchlist, nach Bedeutung geordnet."""
+    return await my_news(md, *await own_symbols(session, user.id))
 
 
 @router.get("/news")

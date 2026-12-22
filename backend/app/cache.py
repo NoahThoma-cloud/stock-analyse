@@ -22,6 +22,20 @@ end
 return 1
 """
 
+# Bucht so viele Abrufe wie möglich, höchstens ARGV[1]. Gibt die gebuchte Anzahl zurück.
+_TAKE_LUA = """
+local n = tonumber(ARGV[1])
+for i, key in ipairs(KEYS) do
+  n = math.min(n, tonumber(ARGV[1 + i]) - tonumber(redis.call('GET', key) or '0'))
+end
+if n <= 0 then return 0 end
+for i, key in ipairs(KEYS) do
+  redis.call('INCRBY', key, n)
+  redis.call('EXPIRE', key, ARGV[1 + #KEYS + i], 'NX')
+end
+return n
+"""
+
 
 class Cache:
     def __init__(self, url: str) -> None:
@@ -52,8 +66,24 @@ class Cache:
 
     async def spend(self, name: str, cost: int, *, per_minute: int | None = None, per_day: int | None = None) -> bool:
         """Bucht `cost` Abrufe auf das Kontingent eines Anbieters. False = Limit erreicht."""
+        keys, limits, ttls = self._windows(name, per_minute, per_day)
+        if not keys:
+            return True
+        return bool(await self.redis.eval(_BUDGET_LUA, len(keys), *keys, cost, *limits, *ttls))
+
+    async def take(self, name: str, wanted: int, *, per_minute: int | None = None, per_day: int | None = None) -> int:
+        """Bucht bis zu `wanted` Abrufe und liefert, wie viele noch frei waren."""
+        keys, limits, ttls = self._windows(name, per_minute, per_day)
+        if not keys:
+            return wanted
+        return int(await self.redis.eval(_TAKE_LUA, len(keys), *keys, wanted, *limits, *ttls))
+
+    @staticmethod
+    def _windows(name: str, per_minute: int | None, per_day: int | None) -> tuple[list[str], list[int], list[int]]:
         now = int(time.time())
-        keys, limits, ttls = [], [], []
+        keys: list[str] = []
+        limits: list[int] = []
+        ttls: list[int] = []
         if per_minute:
             keys.append(f"budget:{name}:m:{now // 60}")
             limits.append(per_minute)
@@ -62,9 +92,7 @@ class Cache:
             keys.append(f"budget:{name}:d:{now // 86400}")
             limits.append(per_day)
             ttls.append(90000)
-        if not keys:
-            return True
-        return bool(await self.redis.eval(_BUDGET_LUA, len(keys), *keys, cost, *limits, *ttls))
+        return keys, limits, ttls
 
     async def budget_used(self, name: str) -> int:
         return int(await self.redis.get(f"budget:{name}:d:{int(time.time()) // 86400}") or 0)

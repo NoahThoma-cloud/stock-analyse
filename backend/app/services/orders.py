@@ -36,9 +36,12 @@ from app.services.portfolio import (
     open_positions,
     value_portfolio,
 )
+from app.services.splits import suspicious
 
 CONFIRM_WINDOW = timedelta(minutes=2)
 OPEN_FOR = timedelta(days=30)
+ORDER_QUOTE_AGE = 60.0
+"""Sekunden. Beim Vorbereiten einer Order darf der Kurs nicht aus dem sparsamen Abrufplan stammen."""
 
 
 @dataclass(frozen=True)
@@ -143,7 +146,7 @@ async def prepare(
     get_broker(order.broker, settings)
     if portfolio.kind != "paper":
         raise BookingError("Orders sind nur in Paper-Konten möglich. Reale Depots werden manuell gepflegt.")
-    quote = await md.quote(order.symbol)
+    quote = await md.quote(order.symbol, max_age=ORDER_QUOTE_AGE)
     if quote.quality is Quality.EOD:
         raise BookingError(
             "Für dieses Instrument liegen nur Tagesschlusskurse vor. Eine simulierte Ausführung wäre unrealistisch."
@@ -221,7 +224,7 @@ async def execute(
         return False
     inst: Instrument = await md.instrument(order.symbol)
     quote = quote or await md.quote(order.symbol)
-    if not tradable(inst, quote):
+    if not tradable(inst, quote) or await suspicious(session, inst, quote):
         return False
     fill = get_broker(order.broker, settings).match(order, quote)
     if fill is None:
@@ -285,7 +288,8 @@ async def process_paper_accounts(md: MarketData, cache: Cache, session: AsyncSes
         quotes, _ = await md.quotes([p.symbol for p in portfolio.positions])
         for p in list(portfolio.positions):
             quote = quotes.get(p.symbol)
-            if quote is None or not tradable(await md.instrument(p.symbol), quote):
+            inst = await md.instrument(p.symbol)
+            if quote is None or not tradable(inst, quote) or await suspicious(session, inst, quote):
                 continue
             reason = None
             if p.stop_loss is not None and quote.price <= float(p.stop_loss):

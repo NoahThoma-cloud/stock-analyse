@@ -1,7 +1,7 @@
 """Gemeinsame Typen aller Anbieter. Jeder Wert trägt Quelle, Qualität und Zeitpunkt."""
 
 from abc import ABC
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import ClassVar
 
@@ -58,6 +58,7 @@ class Capability(StrEnum):
     CANDLES = "candles"
     FUNDAMENTALS = "fundamentals"
     NEWS = "news"
+    EVENTS = "events"
     SEARCH = "search"
 
 
@@ -149,6 +150,28 @@ class NewsItem(BaseModel):
     published_at: datetime
     symbols: list[str] = Field(default_factory=list)
     is_demo: bool = False
+    official: bool = False
+    """Pflichtmeldung oder Mitteilung einer Behörde, keine Presse."""
+    outlets: int = 1
+    """So viele Medien berichten dasselbe."""
+    topic: str | None = None
+    """Schlüssel aus `newsdesk.TOPICS`; der Anbieter setzt ihn, wenn er ihn sicher kennt."""
+    topic_label: str | None = None
+    importance: int = 0
+    """0–100 nach festen Regeln, siehe `newsdesk.rate`."""
+    note: str | None = None
+    """Kurze Einordnung auf Deutsch."""
+
+
+class CompanyEvents(BaseModel):
+    """Termine eines Unternehmens. Schätzungen sind als solche gekennzeichnet."""
+
+    symbol: str
+    last_report: date | None = None
+    next_report: date | None = None
+    estimated: bool = True
+    basis: str | None = None
+    source: str
 
 
 class DataError(Exception):
@@ -171,14 +194,27 @@ class NotOffered(DataUnavailable):
     """Der Anbieter führt diese Zeiteinheit grundsätzlich nicht. Das ist keine Störung."""
 
 
+class NotInPlan(NotOffered):
+    """Der eigene Tarif des Anbieters enthält dieses Instrument nicht. Weitere Versuche kosten nur Kontingent."""
+
+
 class Provider(ABC):
     """Ein Anbieter implementiert nur, was er wirklich kann, und meldet das über `supports`."""
 
     name: ClassVar[str]
     label: ClassVar[str]
+    metered: ClassVar[bool] = False
+    """Enges Abrufkontingent: Atlas fragt nur ab, wenn sich wirklich etwas geändert haben kann."""
+    deep_history: ClassVar[bool] = False
+    """Ein Abruf liefert genug Kerzen, um daraus auch die nächsthöhere Zeiteinheit zu bilden."""
+    news_ttl: ClassVar[int] = 1200
 
     def supports(self, inst: Instrument, cap: Capability) -> bool:
         return False
+
+    def denied(self, inst: Instrument) -> str | None:
+        """Grund, warum der Anbieter dieses Instrument im eigenen Tarif nicht liefert."""
+        return None
 
     async def quotes(self, instruments: list[Instrument]) -> dict[str, Quote]:
         raise NotImplementedError
@@ -190,6 +226,9 @@ class Provider(ABC):
         raise NotImplementedError
 
     async def news(self, inst: Instrument | None, limit: int) -> list[NewsItem]:
+        raise NotImplementedError
+
+    async def events(self, inst: Instrument) -> CompanyEvents:
         raise NotImplementedError
 
     async def search(self, query: str) -> list[Instrument]:

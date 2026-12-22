@@ -39,12 +39,15 @@ class PortfolioInfo(BaseModel):
     id: uuid.UUID
     name: str
     kind: Literal["manual", "paper"]
+    currency: str
 
 
 class PortfolioCreate(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     kind: Literal["manual", "paper"]
     cash: Decimal = Field(default=Decimal(0), ge=0, le=1_000_000_000)
+    currency: Literal["EUR", "CHF", "USD"] = "EUR"
+    """Währung des Depots. Sie lässt sich später nicht ändern."""
 
 
 class PortfolioRename(BaseModel):
@@ -103,7 +106,7 @@ def _position(portfolio: Portfolio, position_id: uuid.UUID) -> Position:
 @router.get("")
 async def list_portfolios(user: CurrentUser, session: Session) -> list[PortfolioInfo]:
     rows = await session.scalars(select(Portfolio).where(Portfolio.user_id == user.id).order_by(Portfolio.created_at))
-    return [PortfolioInfo(id=r.id, name=r.name, kind=r.kind) for r in rows]
+    return [PortfolioInfo(id=r.id, name=r.name, kind=r.kind, currency=r.base_currency) for r in rows]
 
 
 @router.post("", status_code=201)
@@ -113,10 +116,17 @@ async def create_portfolio(body: PortfolioCreate, user: CurrentUser, session: Se
         raise BookingError("Es sind höchstens 10 Depots möglich.")
     if body.kind == "paper" and body.cash <= 0:
         raise BookingError("Ein Paper-Konto benötigt Startkapital.")
-    row = Portfolio(user_id=user.id, name=body.name, kind=body.kind, cash=body.cash, deposited=body.cash)
+    row = Portfolio(
+        user_id=user.id,
+        name=body.name,
+        kind=body.kind,
+        cash=body.cash,
+        deposited=body.cash,
+        base_currency=body.currency,
+    )
     session.add(row)
     await session.commit()
-    return PortfolioInfo(id=row.id, name=row.name, kind=body.kind)
+    return PortfolioInfo(id=row.id, name=row.name, kind=body.kind, currency=row.base_currency)
 
 
 @router.patch("/{portfolio_id}")
@@ -126,7 +136,7 @@ async def rename_portfolio(
     row = await _get(session, user.id, portfolio_id)
     row.name = body.name
     await session.commit()
-    return PortfolioInfo(id=row.id, name=row.name, kind=row.kind)
+    return PortfolioInfo(id=row.id, name=row.name, kind=row.kind, currency=row.base_currency)
 
 
 @router.delete("/{portfolio_id}", status_code=204)
@@ -171,7 +181,8 @@ async def add_position(
     portfolio_id: uuid.UUID, body: PositionCreate, user: CurrentUser, session: Session, md: Md
 ) -> PortfolioView:
     inst = await md.register(body.symbol)
-    fx = await md.fx(inst.currency, "EUR")
+    currency = (await _get(session, user.id, portfolio_id)).base_currency
+    fx = await md.fx(inst.currency, currency)
     row = await _manual(session, user.id, portfolio_id)
     before = await book_gain(md, next((p for p in row.positions if p.symbol == inst.symbol), None), row.base_currency)
     held = book_buy(row, inst.symbol, body.quantity, body.price, dec(fx.rate), pay_from_cash=body.pay_from_cash)

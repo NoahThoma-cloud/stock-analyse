@@ -5,39 +5,13 @@ from datetime import UTC, datetime
 
 import httpx
 import pytest
-import respx
 
 from app.cache import get_cache
-from app.config import Settings
-from app.db import get_db
 from app.marketdata.instruments import UNIVERSE
-from app.marketdata.service import MarketData
 from app.marketdata.types import DataUnavailable, Quality, Timeframe
 from app.services.scanner import scan_symbol
 
 BTC, AAPL, EURUSD = "BTC-EUR", "AAPL", "EUR-USD"
-
-
-@pytest.fixture
-async def make(services):
-    made = []
-
-    def build(**kw) -> MarketData:
-        md = MarketData(
-            Settings(_env_file=None, **{"data_mode": "auto", "news_rss_feeds": "", **kw}), get_cache(), get_db()
-        )
-        made.append(md)
-        return md
-
-    yield build
-    for md in made:
-        await md.close()
-
-
-@pytest.fixture
-def net():
-    with respx.mock(assert_all_called=False) as mock:
-        yield mock
 
 
 def ticker(price="50000.0"):
@@ -138,8 +112,11 @@ async def test_twelvedata_batch_and_budget(make, net):
     assert route.calls[0].request.headers["authorization"] == "apikey geheim" and "geheim" not in str(
         route.calls[0].request.url
     )
-    _, errors = await md.quotes(["NVDA", "TSLA"])
-    assert "Abrufkontingent" in errors["NVDA"] and route.call_count == 1, "Limit wird vor dem Abruf geprüft"
+    net.get("https://api.twelvedata.com/quote").respond(json=row | {"symbol": "NVDA"})
+    got, errors = await md.quotes(["NVDA", "TSLA"])
+    assert "NVDA" in got and "TSLA" in errors, "Der letzte freie Abruf der Minute wird noch genutzt"
+    _, errors = await md.quotes(["TSLA"])
+    assert "Abrufkontingent" in errors["TSLA"] and route.call_count == 2, "Limit wird vor dem Abruf geprüft"
 
 
 async def test_twelvedata_search_registers_only_real_hits(make, net):

@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.cache import Cache
+from app.marketdata.hours import NEW_YORK
 from app.marketdata.http import from_ts, get_json, num
 from app.marketdata.types import (
     AssetClass,
@@ -42,6 +43,9 @@ _METRICS = [
 class FmpProvider(Provider):
     name = "fmp"
     label = "Financial Modeling Prep"
+    metered = True
+    deep_history = True
+    news_ttl = 3600
 
     def __init__(self, client: httpx.AsyncClient, url: str, api_key: str, cache: Cache, per_day: int) -> None:
         self.client, self.url, self.cache, self.per_day = client, url, cache, per_day
@@ -159,8 +163,8 @@ class FmpProvider(Provider):
                 url=r.get("url"),
                 summary=(r.get("text") or "")[:400] or None,
                 source=r.get("publisher") or r.get("site") or self.label,
-                # FMP liefert New Yorker Ortszeit ohne Offset; nur für die Sortierung relevant.
-                published_at=datetime.fromisoformat(r["publishedDate"]).replace(tzinfo=UTC),
+                # FMP liefert New Yorker Ortszeit ohne Offset.
+                published_at=datetime.fromisoformat(r["publishedDate"]).replace(tzinfo=NEW_YORK.zone).astimezone(UTC),
                 symbols=[inst.symbol] if inst else [],
             )
             for r in rows or []
