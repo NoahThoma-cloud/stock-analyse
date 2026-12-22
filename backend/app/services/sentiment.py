@@ -11,6 +11,7 @@ from app.marketdata.instruments import UNIVERSE
 from app.marketdata.service import MarketData
 from app.marketdata.types import AssetClass, DataError, Quality, Timeframe
 from app.quant.technicals import Technicals, last
+from app.quant.text import num
 from app.services.scanner import technicals
 
 
@@ -68,12 +69,14 @@ def compute(group: str, items: list[Technicals]) -> Sentiment:
             label="Marktbreite", value=100 * above / n, detail=f"{above} von {n} über der EMA 50 (Tageskerzen)"
         ),
         SentimentPart(
-            label="Trend", value=(trend + 100) / 2, detail=f"Mittlerer Trendwert {trend:+.0f} auf Skala −100 bis +100"
+            label="Trend",
+            value=(trend + 100) / 2,
+            detail=f"Mittlerer Trendwert {num(trend, 0, sign=True)} auf der Skala -100 bis +100",
         ),
         SentimentPart(
             label="Momentum", value=float(np.clip((rsi - 30) / 40 * 100, 0, 100)), detail=f"Mittlerer RSI {rsi:.0f}"
         ),
-        SentimentPart(label="Letzte 5 Tage", value=100 * rising / n, detail=f"{rising} von {n} im Plus"),
+        SentimentPart(label="Letzte 5 Tage", value=100 * rising / n, detail=f"{rising} von {n} höher als vor 5 Tagen"),
     ]
     score = float(np.mean([p.value for p in parts]))
     return Sentiment(

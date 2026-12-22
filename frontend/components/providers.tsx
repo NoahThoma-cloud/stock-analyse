@@ -13,7 +13,8 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 10_000,
-            retry: (count, err) => count < 2 && (!(err instanceof ApiError) || err.status === 0 || err.status >= 500),
+            // 503 heißt: Der Server hat alle Datenquellen bereits versucht.
+            retry: (count, err) => count < 2 && (!(err instanceof ApiError) || err.status === 0 || (err.status >= 500 && err.status !== 503)),
           },
         },
       }),

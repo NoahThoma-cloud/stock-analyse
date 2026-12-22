@@ -10,8 +10,8 @@ from app.marketdata.types import (
     CandleSeries,
     Capability,
     Instrument,
+    NotOffered,
     Provider,
-    ProviderError,
     Quality,
     Quote,
     Timeframe,
@@ -62,7 +62,7 @@ class FrankfurterProvider(Provider):
 
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
         if timeframe.intraday:
-            raise ProviderError("Die EZB veröffentlicht nur Tageskurse. Für Intraday-FX wird Twelve Data benötigt.")
+            raise NotOffered("Die EZB veröffentlicht nur Tageskurse. Für Intraday-FX wird Twelve Data benötigt.")
         weekly = timeframe is Timeframe.W1
         rows = await self._series(inst, min(limit * (7 if weekly else 2), 9000))
         points: dict[int, float] = {}

@@ -9,8 +9,8 @@ from app.marketdata.types import (
     CandleSeries,
     Capability,
     Instrument,
+    NotOffered,
     Provider,
-    ProviderError,
     Quality,
     Quote,
     Timeframe,
@@ -68,7 +68,7 @@ class CoinGeckoProvider(Provider):
 
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
         if timeframe not in _DAYS:
-            raise ProviderError(f"{self.label} bietet keine {timeframe.value}-Kerzen.")
+            raise NotOffered(f"{self.label} bietet keine {timeframe.value}-Kerzen.")
         rows = await get_json(
             self.client,
             self.label,

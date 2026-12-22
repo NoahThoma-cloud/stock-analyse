@@ -37,6 +37,7 @@ from app.marketdata.types import (
     Fundamentals,
     Instrument,
     NewsItem,
+    NotOffered,
     Provider,
     Quality,
     Quote,
@@ -321,7 +322,8 @@ class MarketData:
                         raise DataUnavailable(f"{provider.label} liefert keine Kursdaten.")
                 except DataError as err:
                     messages.append(str(err))
-                    self._note(provider, str(err))
+                    if not isinstance(err, NotOffered):
+                        self._note(provider, str(err))
                     continue
                 except (KeyError, ValueError, TypeError, IndexError) as err:
                     log.error("provider_format", provider=provider.name, error=repr(err))

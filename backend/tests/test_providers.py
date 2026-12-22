@@ -112,6 +112,8 @@ async def test_frankfurter_is_marked_as_reference_rate(make, net):
     assert weekly.close == [1.10, 1.11] and datetime.fromtimestamp(weekly.time[1], UTC).weekday() == 0
     with pytest.raises(DataUnavailable, match="nur Tageskurse"):
         await md.candles(EURUSD, Timeframe.H1)
+    status = {p["name"]: p["error"] for p in md.provider_status()}
+    assert status["frankfurter"] is None, "Eine nicht angebotene Zeiteinheit ist keine Störung"
     assert (await md.fx("USD", "EUR")).rate == pytest.approx(1 / 1.11)
     assert (await md.fx("EUR", "EUR")).rate == 1
 

@@ -167,6 +167,10 @@ class DataUnavailable(DataError):
     pass
 
 
+class NotOffered(DataError):
+    """Der Anbieter führt diese Zeiteinheit grundsätzlich nicht. Das ist keine Störung."""
+
+
 class Provider(ABC):
     """Ein Anbieter implementiert nur, was er wirklich kann, und meldet das über `supports`."""
 

@@ -16,6 +16,7 @@ from app.marketdata.types import (
     Fundamentals,
     Instrument,
     NewsItem,
+    NotOffered,
     Provider,
     ProviderError,
     Quality,
@@ -96,7 +97,7 @@ class AlphaVantageProvider(Provider):
 
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
         if timeframe not in (Timeframe.D1, Timeframe.W1):
-            raise ProviderError(f"{self.label} wird hier nur für Tages- und Wochenkurse verwendet.")
+            raise NotOffered(f"{self.label} wird hier nur für Tages- und Wochenkurse verwendet.")
         fn, key = (
             ("TIME_SERIES_DAILY", "Time Series (Daily)")
             if timeframe is Timeframe.D1

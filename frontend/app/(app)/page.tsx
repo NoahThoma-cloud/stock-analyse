@@ -247,7 +247,7 @@ function SentimentCard() {
   const sentiment = useSentiment();
   return (
     <Card>
-      <CardHeader title="Marktstimmung" hint="aus Tageskerzen berechnet" actions={<DemoBadge show={!!sentiment.data?.some((s) => s.is_demo)} />} />
+      <CardHeader title="Marktstimmung" hint="aus Tageskerzen berechnet" />
       <CardBody>
         <Load query={sentiment} rows={3}>
           {(groups) => (
@@ -255,7 +255,9 @@ function SentimentCard() {
               {groups.map((group) => (
                 <div key={group.group}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-muted-foreground">{group.group}</span>
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      {group.group} <DemoBadge show={group.is_demo} />
+                    </span>
                     <span className="font-medium">
                       {group.label} {group.score !== null && <span className="num text-muted-foreground">{group.score}/100</span>}
                     </span>

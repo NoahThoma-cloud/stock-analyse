@@ -17,6 +17,7 @@ from app.marketdata.types import (
     Fundamentals,
     Instrument,
     NewsItem,
+    NotOffered,
     Provider,
     ProviderError,
     Quality,
@@ -97,7 +98,7 @@ class FmpProvider(Provider):
 
     async def candles(self, inst: Instrument, timeframe: Timeframe, limit: int) -> CandleSeries:
         if timeframe is not Timeframe.D1:
-            raise ProviderError(f"{self.label} wird hier nur für Tageskurse verwendet.")
+            raise NotOffered(f"{self.label} wird hier nur für Tageskurse verwendet.")
         start = (datetime.now(UTC) - timedelta(days=int(limit * 1.5) + 10)).date().isoformat()
         rows = await self._get("historical-price-eod/full", {"symbol": inst.at(self.name), "from": start})
         rows = sorted(rows or [], key=lambda r: r["date"])[-limit:]

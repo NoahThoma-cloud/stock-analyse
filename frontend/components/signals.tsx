@@ -6,7 +6,7 @@ import type { Instrument, SignalOut } from "@/lib/api-types";
 import { number, percent, price, TF_LABEL, when } from "@/lib/format";
 import { useMarkets } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-import { QualityBadge, SymbolLink, TimeAgo } from "./market";
+import { DemoBadge, QualityBadge, SymbolLink, TimeAgo } from "./market";
 import { OrderTicket, type TicketDraft } from "./order-ticket";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/misc";
@@ -127,6 +127,7 @@ export function SignalList({ signals, compact }: { signals: SignalOut[]; compact
                 <SymbolLink symbol={signal.symbol} name={signal.name} timeframe={signal.timeframe} />
                 {compact ? (
                   <span className="flex items-center justify-end gap-2">
+                    <DemoBadge show={signal.is_demo} />
                     <DirectionBadge direction={signal.direction} />
                     <Badge>{TF_LABEL[signal.timeframe]}</Badge>
                   </span>

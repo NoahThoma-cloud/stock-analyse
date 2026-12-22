@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { ToneScale } from "@/components/charts/bars";
 import { DEFAULT_INDICATORS, type Drawing, type Indicator, INDICATORS, type Tool } from "@/components/charts/indicators";
-import { Delta, LiveDelta, LivePrice, LiveQuality, QualityBadge, TimeAgo, WatchButton } from "@/components/market";
+import { Delta, DemoBadge, LiveDelta, LivePrice, LiveQuality, QualityBadge, TimeAgo, WatchButton } from "@/components/market";
 import { OrderTicket } from "@/components/order-ticket";
 import { DirectionBadge, QualityMeter, SignalDetails } from "@/components/signals";
 import { Button } from "@/components/ui/button";
@@ -341,6 +341,7 @@ function SignalsCard({ signals, assetName, onTrade }: { signals: SignalOut[] | u
                 <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   <DirectionBadge direction={s.direction} />
                   <Badge>{TF_LABEL[s.timeframe]}</Badge>
+                  <DemoBadge show={s.is_demo} />
                   <TimeAgo value={s.bar_time} />
                 </span>
               </button>
