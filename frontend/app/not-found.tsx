@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
-      <Logo />
-      <h1 className="text-xl font-semibold">Diese Seite gibt es nicht</h1>
-      <Link href="/" className="text-primary underline underline-offset-4">
-        Zum Dashboard
-      </Link>
+    <main className="page min-h-dvh pt-6">
+      <Logo className="block" />
+      <h1 className="title-2 mt-[16vh] max-w-lg">Diese Seite gibt es nicht</h1>
+      <p className="mt-4 text-base text-muted-foreground">Vielleicht wurde sie verschoben oder der Link ist unvollständig.</p>
+      <Button asChild variant="primary" size="lg" className="mt-8">
+        <Link href="/">Zur Übersicht</Link>
+      </Button>
     </main>
   );
 }

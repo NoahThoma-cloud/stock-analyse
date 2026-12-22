@@ -1,21 +1,22 @@
 import { type ChartOptions, ColorType, CrosshairMode, type DeepPartial, LineStyle, TickMarkType, type Time } from "lightweight-charts";
 
 export const C = {
-  card: "#111720",
-  raised: "#1a222d",
-  grid: "#1a222d",
-  border: "#202a36",
-  line: "#2f3c4c",
-  text: "#f4f7fa",
-  muted: "#8995a5",
-  up: "#00d69a",
-  down: "#ff5364",
-  blue: "#338ced",
-  amber: "#d28e05",
-  pink: "#e24d8b",
-  violet: "#9887ef",
-  teal: "#00a888",
-  gray: "#66758a",
+  card: "#000000",
+  raised: "#17181a",
+  grid: "#1b1c1e",
+  border: "#2c2d2f",
+  line: "#3a3c3e",
+  text: "#f6f6f4",
+  muted: "#a2a4a6",
+  up: "#cfe4ee",
+  down: "#ffb072",
+  // Reihenfarben: auf Schwarz geprüft, auch bei Farbfehlsichtigkeit unterscheidbar.
+  cyan: "#01aac6",
+  orange: "#dd7b36",
+  blue: "#286cab",
+  rose: "#e26c8c",
+  olive: "#6c8e03",
+  gray: "#6c6f73",
 };
 
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("de-DE", options);
@@ -46,8 +47,8 @@ export function chartOptions(intraday: boolean): DeepPartial<ChartOptions> {
     layout: {
       background: { type: ColorType.Solid, color: "transparent" },
       textColor: C.muted,
-      fontFamily: '"IBM Plex Sans Variable", "Segoe UI", sans-serif',
-      fontSize: 11,
+      fontFamily: '"Instrument Sans Variable", "Helvetica Neue", sans-serif',
+      fontSize: 12,
       attributionLogo: true,
       panes: { separatorColor: C.border, separatorHoverColor: C.line, enableResize: true },
     },
@@ -57,7 +58,7 @@ export function chartOptions(intraday: boolean): DeepPartial<ChartOptions> {
       vertLine: { color: C.muted, width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.line },
       horzLine: { color: C.muted, width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.line },
     },
-    rightPriceScale: { borderVisible: false },
+    rightPriceScale: { borderVisible: false, entireTextOnly: true },
     timeScale: {
       borderColor: C.border,
       timeVisible: intraday,

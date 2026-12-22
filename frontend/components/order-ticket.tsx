@@ -179,7 +179,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
             {order.side === "buy" ? "Kauf bestätigen" : "Verkauf bestätigen"}
           </Button>
         </div>
-        <p className="text-center text-xs text-muted-foreground" role="status">
+        <p className="text-xs text-muted-foreground" role="status">
           {blocked ? "Diese Order verletzt deine Risikolimits und lässt sich nicht bestätigen." : left > 0 ? `Bestätigung möglich für ${left} s` : "Zeit abgelaufen. Bitte über „Ändern“ neu prüfen."}
         </p>
       </div>
@@ -208,7 +208,7 @@ function TicketForm({ draft, onDone }: { draft: TicketDraft; onDone: () => void 
         <p>
           <span className="font-medium">{draft.instrument.name}</span>{" "}
           <span className="text-muted-foreground">
-            {draft.instrument.symbol} · {ASSET_LABEL[draft.instrument.asset_class]}
+            {draft.instrument.symbol}, {ASSET_LABEL[draft.instrument.asset_class]}
           </span>
         </p>
       ) : (

@@ -29,7 +29,7 @@ export function TimeChart({ time, values, format, label, color = C.up, area = tr
   useEffect(() => {
     if (!host.current) return;
     const base = chartOptions(intraday);
-    const chart = createChart(host.current, { ...base, handleScroll: false, handleScale: false, timeScale: { ...base.timeScale, rightOffset: 0, minBarSpacing: 0.05, fixLeftEdge: true, fixRightEdge: true }, rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.1 } } });
+    const chart = createChart(host.current, { ...base, handleScroll: false, handleScale: false, timeScale: { ...base.timeScale, rightOffset: 0, minBarSpacing: 0.05, fixLeftEdge: true, fixRightEdge: true }, rightPriceScale: { borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.1, bottom: 0.1 } } });
     const common = { lineWidth: 2 as const, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "custom" as const, formatter: (v: number) => formatRef.current(v), minMove: 0.01 } };
     // Rückgänge immer ab der Nulllinie zeigen, sonst wirkt ein kleiner Rückgang wie ein großer.
     const fromZero = (original: () => AutoscaleInfo | null) => {

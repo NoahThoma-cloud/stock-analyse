@@ -37,7 +37,7 @@ export default function Scanner() {
         </Button>
       </PageHeader>
       <Card>
-        <div className="flex flex-wrap items-center gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
           <Segments label="Umfang" value={scope} onChange={setScope} options={[["all", "Alle Märkte"], ["watchlist", "Watchlist"]]} />
           <Segments label="Richtung" value={direction} onChange={setDirection} options={[["", "Alle"], ["long", "Long"], ["short", "Short"], ["neutral", "Neutral"]]} />
           <Select aria-label="Zeiteinheit" className="w-auto" value={timeframe} onChange={(e) => setTimeframe(e.target.value)}>
@@ -68,7 +68,7 @@ export default function Scanner() {
           )}
         </div>
         {rows.some((r) => r.is_demo) && (
-          <div className="border-t px-4 py-2.5">
+          <div className="border-t px-5 py-3 sm:px-6">
             <DemoNotice>Signale mit der Kennzeichnung „Demo“ beruhen auf künstlichen Kursen und sagen nichts über reale Märkte aus.</DemoNotice>
           </div>
         )}

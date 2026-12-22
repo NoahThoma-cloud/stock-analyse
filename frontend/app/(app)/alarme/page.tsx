@@ -58,7 +58,7 @@ function Alerts() {
                 rows.length ? (
                   <ul className="divide-y border-t">
                     {rows.map((a) => (
-                      <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                      <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6">
                         <Switch label={`Alarm ${text(a)}`} checked={a.active} disabled={toggle.isPending} onCheckedChange={(active) => toggle.mutate({ id: a.id, active })} />
                         <div className="min-w-40 flex-1">
                           {a.symbol ? <SymbolLink symbol={a.symbol} name={find(a.symbol)?.name ?? a.symbol} /> : <span className="font-medium">Gesamte Watchlist</span>}
@@ -95,7 +95,7 @@ function Alerts() {
                 list.items.length ? (
                   <ul className="scroll-thin max-h-96 divide-y overflow-y-auto border-t">
                     {list.items.map((n) => (
-                      <li key={n.id} className="px-4 py-3">
+                      <li key={n.id} className="px-5 py-3.5 sm:px-6">
                         <p className="flex items-baseline justify-between gap-4">
                           <span className="font-medium">{n.title}</span>
                           <span className="shrink-0 text-xs text-muted-foreground">

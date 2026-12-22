@@ -40,9 +40,9 @@ function Analyst() {
     <>
       <PageHeader title="KI-Analyst" description={ai ? "Claude wertet Kurse, Indikatoren, Fundamentaldaten und Nachrichten aus und nennt Quellen und Datenlücken." : undefined} />
       {status.data && !ai && (
-        <p className="mb-4 rounded-md border bg-card px-4 py-3 text-sm">
+        <p className="mb-6 max-w-2xl text-base text-muted-foreground">
           Der KI-Analyst ist nicht eingerichtet. Einzelanalyse und Marktüberblick laufen nach festen Regeln.{" "}
-          <Link href="/einstellungen" className="underline underline-offset-4 hover:text-primary">
+          <Link href="/einstellungen" className="text-foreground underline underline-offset-4 hover:text-accent">
             Schlüssel hinterlegen
           </Link>
         </p>
@@ -55,14 +55,15 @@ function Analyst() {
             <Load query={analyses} rows={4}>
               {(rows) =>
                 rows.length ? (
-                  <ul className="scroll-thin max-h-[32rem] divide-y overflow-y-auto border-t">
+                  <ul className="scroll-thin max-h-[32rem] divide-y overflow-y-auto rounded-b-lg border-t">
                     {rows.map((row) => (
                       <li key={row.id}>
-                        <button type="button" aria-current={row.id === id} onClick={() => open(row.id)} className={cn("w-full px-4 py-3 text-left hover:bg-raised/60", row.id === id && "bg-raised")}>
+                        <button type="button" aria-current={row.id === id} onClick={() => open(row.id)} className={cn("w-full px-5 py-3.5 sm:px-6 text-left hover:bg-raised/60", row.id === id && "bg-raised")}>
                           <span className="block font-medium">{row.headline ?? (row.status === "running" ? "Wird erstellt …" : row.status === "failed" ? "Fehlgeschlagen" : KIND_LABEL[row.kind])}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            {KIND_LABEL[row.kind]}
-                            {row.symbols.length > 0 && ` · ${row.symbols.join(", ")}`} · <TimeAgo value={row.created_at} />
+                            <span>
+                              {[KIND_LABEL[row.kind], ...row.symbols].join(", ")}, <TimeAgo value={row.created_at} />
+                            </span>
                             <DemoBadge show={row.is_demo} />
                           </span>
                         </button>
@@ -78,7 +79,7 @@ function Analyst() {
             </Load>
           </Card>
         </div>
-        <Card>{id ? <Viewer key={id} id={id} onDeleted={() => open(null)} /> : <Empty icon={BrainCircuit} title="Wähle aus, was untersucht werden soll" className="py-24">Der Bericht erscheint hier, sobald er fertig ist.</Empty>}</Card>
+        <Card>{id ? <Viewer key={id} id={id} onDeleted={() => open(null)} /> : <Empty icon={BrainCircuit} title="Wähle aus, was untersucht werden soll">Der Bericht erscheint hier, sobald er fertig ist.</Empty>}</Card>
       </div>
     </>
   );
@@ -188,7 +189,7 @@ function Viewer({ id, onDeleted }: { id: string; onDeleted: () => void }) {
   const data = analysis.data;
   if (data.status === "running") {
     return (
-      <div className="flex flex-col items-center gap-3 py-24 text-center" role="status">
+      <div className="flex flex-col items-start gap-3 px-5 py-10 sm:px-6" role="status">
         <LoaderCircle className="size-6 animate-spin text-primary" aria-hidden />
         <p className="font-medium">{progress?.message ?? "Analyse läuft"}</p>
         <p className="text-sm text-muted-foreground">Du kannst weiterarbeiten. Wenn der Bericht fertig ist, bekommst du eine Benachrichtigung.</p>

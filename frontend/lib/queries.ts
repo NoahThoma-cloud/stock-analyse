@@ -23,6 +23,7 @@ export const useChart = (symbol: string, timeframe: string) =>
     queryKey: ["chart", symbol, timeframe],
     queryFn: ({ signal }) => api<Chart>(`/instruments/${sym(symbol)}/chart?timeframe=${timeframe}`, { signal }),
     refetchInterval: ["1m", "5m"].includes(timeframe) ? 20 * SEC : 60 * SEC,
+    enabled: !!symbol,
   });
 export const useFrames = (symbol: string) =>
   useQuery({ queryKey: ["frames", symbol], queryFn: () => api<FrameTrend[]>(`/instruments/${sym(symbol)}/timeframes`), refetchInterval: 300 * SEC });

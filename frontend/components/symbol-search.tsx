@@ -40,13 +40,24 @@ function Combobox({ term, onTerm, onPick, inputId, autoFocus, placeholder, float
   const items = query ? (search.data ?? []) : (markets.data ?? []).map((m) => m.instrument).slice(0, 12);
   const box = useRef<HTMLUListElement>(null);
   useEffect(() => setActive(0), [query]);
-  useEffect(() => box.current?.children[active]?.scrollIntoView({ block: "nearest" }), [active]);
+  // Mit Klammern: scrollIntoView gibt in neuen Browsern ein Promise zurück, das React sonst als Aufräumfunktion aufruft.
+  useEffect(() => {
+    box.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active]);
 
   const pick = (item: Instrument | undefined) => {
     if (!item) return;
     onPick(item);
     if (floating) setOpen(false);
   };
+  // Enter vor dem Ergebnis: warten, statt einen Treffer der vorigen Eingabe zu nehmen.
+  const settled = term.trim() === query && (!query || !(search.isPending || search.isPlaceholderData));
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    if (!entered || !settled) return;
+    setEntered(false);
+    pick(items[0]);
+  }, [entered, settled]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -54,7 +65,8 @@ function Combobox({ term, onTerm, onPick, inputId, autoFocus, placeholder, float
       setActive((i) => Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
     } else if (e.key === "Enter" && open) {
       e.preventDefault();
-      pick(items[active]);
+      if (settled) pick(items[active]);
+      else setEntered(true);
     } else if (e.key === "Escape" && floating && open) {
       e.stopPropagation();
       setOpen(false);
@@ -77,6 +89,7 @@ function Combobox({ term, onTerm, onPick, inputId, autoFocus, placeholder, float
         value={term}
         onChange={(e) => {
           onTerm(e.target.value);
+          setEntered(false);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
@@ -89,7 +102,7 @@ function Combobox({ term, onTerm, onPick, inputId, autoFocus, placeholder, float
           id={listId}
           role="listbox"
           aria-label="Treffer"
-          className={cn("scroll-thin mt-2 max-h-80 overflow-y-auto", floating && "absolute inset-x-0 z-50 mt-1 max-h-64 rounded-md border border-line bg-raised p-1 shadow-xl shadow-black/50")}
+          className={cn("scroll-thin mt-2 max-h-80 overflow-y-auto", floating && "absolute inset-x-0 z-50 mt-1 max-h-64 rounded-md border border-line bg-popover p-1.5 shadow-xl shadow-black/50")}
         >
           {items.map((item, i) => (
             <li
@@ -102,12 +115,12 @@ function Combobox({ term, onTerm, onPick, inputId, autoFocus, placeholder, float
                 e.preventDefault();
                 pick(item);
               }}
-              className={cn("flex cursor-pointer items-center justify-between gap-4 rounded px-3 py-2", i === active && "bg-line/60")}
+              className={cn("flex cursor-pointer items-center justify-between gap-4 rounded-md px-3 py-2", i === active && "bg-line/60")}
             >
               <span className="min-w-0">
                 <span className="block truncate font-medium">{item.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {item.symbol} · {item.exchange ?? "–"} · {item.currency}
+                  {[item.symbol, item.exchange, item.currency].filter(Boolean).join(", ")}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-muted-foreground">{ASSET_LABEL[item.asset_class]}</span>
@@ -140,7 +153,7 @@ export function SymbolField({ label = "Instrument", value, onChange, hint, class
   const [term, setTerm] = useState(value?.name ?? "");
   useEffect(() => setTerm(value?.name ?? ""), [value]);
   return (
-    <Field label={label} hint={value ? `${value.symbol} · Handel in ${value.currency}` : hint} className={className}>
+    <Field label={label} hint={value ? `${value.symbol}, Handel in ${value.currency}` : hint} className={className}>
       {(id) => (
         <Combobox
           floating

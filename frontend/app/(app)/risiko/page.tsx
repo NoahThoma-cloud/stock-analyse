@@ -29,7 +29,7 @@ const PRESETS = [0.5, 0.75, 1] as const;
 export default function RiskPage() {
   return (
     <>
-      <PageHeader title="Risiko" description="Zuerst den Verlust festlegen, dann die Stückzahl. Empfohlen sind 0,5 bis 1 % des Kapitals pro Trade." />
+      <PageHeader title="Risiko" description="Zuerst den Verlust festlegen, dann die Stückzahl. Empfohlen sind 0,5 bis 1 % des Kapitals pro Trade." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Calculator />
         <Exposure />
@@ -121,13 +121,13 @@ function Calculator() {
             </label>
           </div>
         </div>
-        <div className="rounded-md border bg-background p-4" aria-live="polite">
+        <div className="rounded-md border border-line bg-background p-5" aria-live="polite">
           {result.error && input ? (
             <ErrorNote error={result.error} />
           ) : result.data && input ? (
             <Result data={result.data} unit={unit} instrument={instrument} onOrder={direction === "long" && paper && instrument && riskPct && riskPct <= 2 ? () => setTicket(true) : undefined} />
           ) : (
-            <div className="flex h-full min-h-48 flex-col items-center justify-center text-center text-muted-foreground">
+            <div className="text-muted-foreground">
               <p>Gib Einstieg und Stop-Loss ein.</p>
               <p className="mt-1 text-xs">Aus dem Abstand ergibt sich die Stückzahl.</p>
             </div>
@@ -155,7 +155,7 @@ function Result({ data, unit, instrument, onOrder }: { data: CalculatorResult; u
     <div className="flex flex-col gap-4">
       <div>
         <p className="text-xs text-muted-foreground">Passende Stückzahl</p>
-        <p className="num mt-1 text-3xl font-semibold tracking-tight">{quantity(s.quantity)}</p>
+        <p className="num mt-1 text-4xl font-medium tracking-tight">{quantity(s.quantity)}</p>
         <Badge className="mt-2" tone={s.limited_by === "risk" ? "neutral" : "warning"}>
           {LIMITED[s.limited_by]}
         </Badge>

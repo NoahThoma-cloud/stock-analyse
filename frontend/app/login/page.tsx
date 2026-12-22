@@ -35,18 +35,18 @@ export default function LoginPage() {
     submit.mutate(undefined);
   };
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <Logo className="mb-8 block" />
+    <main className="page min-h-dvh pt-6 pb-16">
+      <Logo className="block" />
+      <div className="mt-[12vh] w-full max-w-sm">
         {auth.error && !auth.data ? (
           <ErrorNote error={auth.error} retry={() => void auth.refetch()} />
         ) : !auth.data || signedIn ? (
           <Loading rows={3} />
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <div className="mb-1">
-              <h1 className="text-xl font-semibold tracking-tight">{creating ? "Konto einrichten" : "Anmelden"}</h1>
-              {setup && <p className="mt-1.5 text-sm text-muted-foreground">Das erste Konto auf diesem Server. Danach ist die Registrierung geschlossen.</p>}
+            <div className="mb-4">
+              <h1 className="title-2">{creating ? "Konto einrichten" : "Anmelden"}</h1>
+              {setup && <p className="mt-3 text-base text-muted-foreground">Das erste Konto auf diesem Server. Danach ist die Registrierung geschlossen.</p>}
             </div>
             <Field label="E-Mail">{(id) => <Input id={id} type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
             <Field label="Passwort" hint={creating ? "Mindestens 10 Zeichen" : undefined}>

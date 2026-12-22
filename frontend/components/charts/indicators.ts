@@ -1,11 +1,11 @@
 /** Auswahl und Farben der Chart-Indikatoren, ohne Abhängigkeit zur Chart-Bibliothek. */
 export const INDICATORS = [
-  ["ema9", "EMA 9", "#338ced"],
-  ["ema20", "EMA 20", "#d28e05"],
-  ["ema50", "EMA 50", "#e24d8b"],
-  ["ema200", "EMA 200", "#9887ef"],
-  ["vwap", "VWAP", "#00a888"],
-  ["bb", "Bollinger 20/2", "#66758a"],
+  ["ema9", "EMA 9", "#01aac6"],
+  ["ema20", "EMA 20", "#dd7b36"],
+  ["ema50", "EMA 50", "#286cab"],
+  ["ema200", "EMA 200", "#e26c8c"],
+  ["vwap", "VWAP", "#6c8e03"],
+  ["bb", "Bollinger 20/2", "#6c6f73"],
   ["volume", "Volumen", null],
   ["levels", "Unterstützung / Widerstand", null],
   ["trend", "Trendlinien (automatisch)", null],

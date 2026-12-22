@@ -18,7 +18,7 @@ export function ShareBar({ parts, label }: { parts: Part[]; label: string }) {
     <div>
       <div className="flex h-5 gap-0.5" role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${percent(p.pct, { digits: 1 })}`).join(", ")}`}>
         {shown.map((p) => (
-          <Tip key={p.key} content={<><b className="font-medium">{p.label}</b> · {percent(p.pct, { digits: 1 })}{p.detail && <> · {p.detail}</>}</>}>
+          <Tip key={p.key} content={<><b className="font-medium">{p.label}</b> {percent(p.pct, { digits: 1 })}{p.detail && <>, {p.detail}</>}</>}>
             <div className="min-w-1 first:rounded-l last:rounded-r hover:brightness-125" style={{ width: `${p.pct}%`, background: p.color }} />
           </Tip>
         ))}
@@ -38,7 +38,7 @@ export function ShareBar({ parts, label }: { parts: Part[]; label: string }) {
 }
 
 /** Eine Messgröße über mehrere Kategorien: eine Farbe, Länge trägt den Wert. */
-export function BarList({ items, color = "#338ced" }: { items: { key: string; label: string; pct: number; detail?: ReactNode }[]; color?: string }) {
+export function BarList({ items, color = "var(--color-ice)" }: { items: { key: string; label: string; pct: number; detail?: ReactNode }[]; color?: string }) {
   const max = Math.max(...items.map((i) => i.pct), 1);
   return (
     <ul className="grid gap-2.5 text-sm">
@@ -68,12 +68,12 @@ export function LimitBar({ label, value, limit, format = (v) => percent(v), hint
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-muted-foreground">{label}</span>
         <span className="num">
-          <b className={cn("font-medium", over ? "text-down" : near ? "text-warning" : "text-foreground")}>{value == null ? "–" : format(value)}</b>
+          <b className={cn("font-medium", over ? "text-destructive" : near ? "text-warning" : "text-foreground")}>{value == null ? "–" : format(value)}</b>
           <span className="text-muted-foreground"> von {format(limit)}</span>
         </span>
       </div>
       <div className="h-1.5 rounded-full bg-raised" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={value ?? 0}>
-        <div className={cn("h-full rounded-full", over ? "bg-down" : near ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
+        <div className={cn("h-full rounded-full", over ? "bg-destructive" : near ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
       </div>
     </div>
   );
@@ -83,16 +83,16 @@ export function LimitBar({ label, value, limit, format = (v) => percent(v), hint
 export function ToneScale({ value, min = 0, max = 100, label }: { value: number; min?: number; max?: number; label: string }) {
   const pos = ((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100;
   return (
-    <div className="relative h-1.5 rounded-full" style={{ background: "linear-gradient(90deg, #ff5364, #3a4656 50%, #00d69a)" }} role="meter" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}>
+    <div className="relative h-1.5 rounded-full" style={{ background: "linear-gradient(90deg, var(--color-down), var(--color-line) 50%, var(--color-up))" }} role="meter" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}>
       <span className="absolute top-1/2 h-3.5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card" style={{ left: `${pos}%` }} aria-hidden />
     </div>
   );
 }
 
 const mix = (value: number) => {
-  // Divergierend: Blau (gegenläufig) – neutral – Rot (gleichläufig).
+  // Divergierend: Blau (gegenläufig) – neutral – Orange (gleichläufig).
   const amount = Math.min(1, Math.abs(value));
-  return `color-mix(in oklab, ${value >= 0 ? "#d9485a" : "#338ced"} ${Math.round(amount * 85)}%, #2a3543)`;
+  return `color-mix(in oklab, ${value >= 0 ? "#dd7b36" : "#286cab"} ${Math.round(amount * 85)}%, #1f2022)`;
 };
 
 export function CorrelationMatrix({ symbols, matrix }: { symbols: string[]; matrix: (number | null)[][] }) {

@@ -5,7 +5,7 @@ import { number, parseNumber, toInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const control =
-  "h-9 w-full rounded-md border border-line bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 hover:border-muted-foreground/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive";
+  "h-11 w-full rounded-md border border-line bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 hover:border-control disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive";
 
 export const Input = ({ className, ...props }: ComponentProps<"input">) => <input className={cn(control, className)} {...props} />;
 

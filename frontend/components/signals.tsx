@@ -98,7 +98,7 @@ export function SignalDetails({ signal, onTrade }: { signal: SignalOut; onTrade?
           </p>
         )}
         <p className="mt-2 text-xs text-muted-foreground">
-          Kerze: {when(signal.bar_time)} · Quelle: {signal.source}
+          Kerze: {when(signal.bar_time)}, Quelle: {signal.source}
         </p>
       </div>
     </div>
@@ -110,7 +110,7 @@ export function draftFromSignal(signal: SignalOut, instrument: Instrument | unde
 }
 
 /** Signalliste mit aufklappbaren Details. */
-export function SignalList({ signals, compact }: { signals: SignalOut[]; compact?: boolean }) {
+export function SignalList({ signals }: { signals: SignalOut[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [ticket, setTicket] = useState<TicketDraft | null>(null);
   const markets = useMarkets();
@@ -123,50 +123,30 @@ export function SignalList({ signals, compact }: { signals: SignalOut[]; compact
           const open = openId === id;
           return (
             <li key={id}>
-              <div className={cn("grid items-center gap-x-4 gap-y-1.5 px-4 py-3", compact ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(9rem,1.1fr)_minmax(0,2fr)_6.5rem_6rem_5.5rem_2rem]")}>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 sm:px-6 md:grid-cols-[minmax(9rem,1.1fr)_minmax(0,2fr)_6.5rem_6rem_5.5rem_2rem]">
                 <SymbolLink symbol={signal.symbol} name={signal.name} timeframe={signal.timeframe} />
-                {compact ? (
-                  <span className="flex items-center justify-end gap-2">
-                    <DemoBadge show={signal.is_demo} />
+                <span className="min-w-0 max-md:order-3 max-md:col-span-2">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{signal.label}</span>
                     <DirectionBadge direction={signal.direction} />
                     <Badge>{TF_LABEL[signal.timeframe]}</Badge>
+                    <QualityBadge data={{ quality: signal.data_quality, source: signal.source }} short />
                   </span>
-                ) : null}
-                <span className={cn("min-w-0", !compact && "max-md:order-3 max-md:col-span-2")}>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className={compact ? "text-sm" : "font-medium"}>{signal.label}</span>
-                    {!compact && (
-                      <>
-                        <DirectionBadge direction={signal.direction} />
-                        <Badge>{TF_LABEL[signal.timeframe]}</Badge>
-                        <QualityBadge data={{ quality: signal.data_quality, source: signal.source }} short />
-                      </>
-                    )}
-                  </span>
-                  {!compact && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{signal.reason}</span>}
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{signal.reason}</span>
                 </span>
-                {!compact && (
-                  <>
-                    <span className="num text-right max-md:hidden">{price(signal.price, signal.currency, signal.asset_class)}</span>
-                    <span className="text-right max-md:hidden">
-                      <QualityMeter value={signal.quality} />
-                    </span>
-                    <span className="text-right text-xs text-muted-foreground max-md:hidden">
-                      <TimeAgo value={signal.bar_time} />
-                    </span>
-                    <Button variant="ghost" size="icon" aria-expanded={open} aria-label={`Details zu ${signal.name}`} onClick={() => setOpenId(open ? null : id)} className="max-md:row-start-1 max-md:col-start-2">
-                      <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-                    </Button>
-                  </>
-                )}
-                {compact && (
-                  <span className="flex items-center justify-end">
-                    <QualityMeter value={signal.quality} />
-                  </span>
-                )}
+                <span className="num text-right max-md:hidden">{price(signal.price, signal.currency, signal.asset_class)}</span>
+                <span className="text-right max-md:hidden">
+                  <QualityMeter value={signal.quality} />
+                </span>
+                <span className="text-right text-xs text-muted-foreground max-md:hidden">
+                  <TimeAgo value={signal.bar_time} />
+                </span>
+                <Button variant="ghost" size="icon" aria-expanded={open} aria-label={`Details zu ${signal.name}`} onClick={() => setOpenId(open ? null : id)} className="max-md:row-start-1 max-md:col-start-2">
+                  <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+                </Button>
               </div>
               {open && (
-                <div className="border-t bg-background/50 px-4 py-4">
+                <div className="border-t bg-raised/40 px-5 py-5 sm:px-6">
                   <SignalDetails signal={signal} onTrade={() => setTicket(draftFromSignal(signal, find(signal.symbol)))} />
                 </div>
               )}

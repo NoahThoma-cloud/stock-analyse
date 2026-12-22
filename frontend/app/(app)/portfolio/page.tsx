@@ -117,7 +117,7 @@ export default function PortfolioPage() {
                       <Card>
                         <CardHeader title="Drawdown" hint={h.drawdown ? `größter Rückgang ${percent(-Math.abs(h.drawdown.max_drawdown_pct), { digits: 1 })}` : undefined} />
                         <CardBody>
-                          {h.points.length > 1 ? <DrawdownChart time={h.points.map((x) => x.time)} curve={h.points.map((x) => x.index)} className="h-64" /> : <p className="py-10 text-center text-muted-foreground">Benötigt mindestens zwei Bewertungen.</p>}
+                          {h.points.length > 1 ? <DrawdownChart time={h.points.map((x) => x.time)} curve={h.points.map((x) => x.index)} className="h-64" /> : <p className="py-10 text-muted-foreground">Benötigt mindestens zwei Bewertungen.</p>}
                           <p className="mt-2 text-xs text-muted-foreground">Um Ein- und Auszahlungen bereinigt.</p>
                         </CardBody>
                       </Card>
@@ -149,7 +149,7 @@ export default function PortfolioPage() {
 
 function Summary({ portfolio: p }: { portfolio: PortfolioView }) {
   const items: [string, ReactNode][] = [
-    ["Gesamtwert", <span key="v" className="text-xl font-semibold">{money(p.equity)}</span>],
+    ["Gesamtwert", <span key="v" className="text-2xl font-medium tracking-tight">{money(p.equity)}</span>],
     ["Heute", p.day_pnl === null ? "–" : <Delta key="v" amount={p.day_pnl} value={p.day_pnl_pct} />],
     ["Gewinn / Verlust", <Delta key="v" amount={p.total_pnl} value={p.total_return_pct} />],
     ["davon realisiert", <Delta key="v" amount={p.realized_pnl} />],
@@ -157,7 +157,7 @@ function Summary({ portfolio: p }: { portfolio: PortfolioView }) {
     ["Bargeld", money(p.cash)],
   ];
   return (
-    <Card className="p-4">
+    <Card className="p-5 sm:p-6">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">{p.name}</h2>
         <Badge>{p.kind === "paper" ? "Paper-Konto" : "Eigenes Depot"}</Badge>
@@ -207,11 +207,14 @@ function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: Posi
         <thead>
           <tr>
             <Th>Wert</Th>
-            <Th right>Stück</Th>
-            <Th right>Kaufkurs</Th>
-            <Th right>Kurs</Th>
+            <Th right className="max-sm:hidden">Stück</Th>
+            <Th right className="max-sm:hidden">Kaufkurs</Th>
+            <Th right className="max-sm:hidden">Kurs</Th>
             <Th right>Wert (EUR)</Th>
-            <Th right>Gewinn / Verlust</Th>
+            <Th right>
+              <span className="sm:hidden">Ergebnis</span>
+              <span className="max-sm:hidden">Gewinn / Verlust</span>
+            </Th>
             <Th right className="max-lg:hidden">Heute</Th>
             <Th right className="max-md:hidden">Anteil</Th>
             <Th right className="max-lg:hidden">Stop / Ziel</Th>
@@ -221,12 +224,13 @@ function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: Posi
         <tbody>
           {portfolio.positions.map((p) => (
             <tr key={p.id} className="hover:bg-raised/40">
-              <Td className="max-w-56 max-sm:max-w-32">
+              <Td className="max-w-56 max-sm:max-w-34">
                 <SymbolLink symbol={p.symbol} name={p.name} assetClass={p.asset_class} />
+                <span className="num block text-xs text-muted-foreground sm:hidden">{quantity(p.quantity)} Stück</span>
               </Td>
-              <Td right>{quantity(p.quantity)}</Td>
-              <Td right>{price(p.avg_price, p.currency, p.asset_class)}</Td>
-              <Td right>
+              <Td right className="max-sm:hidden">{quantity(p.quantity)}</Td>
+              <Td right className="max-sm:hidden">{price(p.avg_price, p.currency, p.asset_class)}</Td>
+              <Td right className="max-sm:hidden">
                 <span className="mb-0.5 block">{p.price === null ? "–" : price(p.price, p.currency, p.asset_class)}</span>
                 {p.quote ? <QualityBadge data={p.quote} short /> : <span className="text-2xs text-warning">{p.error}</span>}
               </Td>
@@ -245,7 +249,7 @@ function Positions({ portfolio, onEdit, onClose, onRemove, onSell, onAdd }: Posi
                 <span className={cn("block", p.stop_loss === null && "text-warning")}>{p.stop_loss === null ? "kein Stop" : price(p.stop_loss, undefined, p.asset_class)}</span>
                 <span className="block text-xs text-muted-foreground">{p.take_profit === null ? "kein Ziel" : price(p.take_profit, undefined, p.asset_class)}</span>
               </Td>
-              <Td>
+              <Td className="max-sm:pl-0 max-sm:last:pr-1.5">
                 <Menu>
                   <MenuTrigger asChild>
                     <Button variant="ghost" size="icon" aria-label={`Aktionen für ${p.name}`}>
@@ -282,19 +286,17 @@ function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
   if (!a.by_class.length) return <Card><Empty title="Das Depot ist leer">Nach der ersten Einzahlung oder Position siehst du hier die Aufteilung.</Empty></Card>;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Anlageklassen" />
           <CardBody>
-            <ShareBar label="Anlageklassen" parts={slices(a.by_class).map((s) => ({ ...s, color: ASSET_COLOR[s.key] ?? "#66758a" }))} />
+            <ShareBar label="Anlageklassen" parts={slices(a.by_class).map((s) => ({ ...s, color: ASSET_COLOR[s.key] ?? "var(--color-cash)" }))} />
           </CardBody>
         </Card>
         <Card>
           <CardHeader title="Sektoren" hint="ohne Bargeld" />
           <CardBody>{a.by_sector.length ? <BarList items={slices(a.by_sector)} /> : <p className="text-muted-foreground">Noch keine Positionen.</p>}</CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Währungen" hint={`${percent(a.foreign_currency_pct, { digits: 0 })} Fremdwährung`} />
+          <CardHeader className="border-t" title="Währungen" hint={`${percent(a.foreign_currency_pct, { digits: 0 })} Fremdwährung`} />
           <CardBody>
             <BarList items={slices(a.by_currency)} />
             <p className="mt-4 text-xs text-muted-foreground">
@@ -318,7 +320,7 @@ function Allocation({ analytics: a }: { analytics: PortfolioAnalytics }) {
                       <span className="absolute -inset-y-1 w-0.5 bg-foreground ring-2 ring-card" style={{ left: `calc(${(r.target_pct / scale) * 100}% - 1px)` }} title={`Ziel ${percent(r.target_pct, { digits: 0 })}`} />
                     </div>
                     <span className="num text-sm text-muted-foreground sm:text-right">
-                      {percent(r.current_pct, { digits: 1 })} von {percent(r.target_pct, { digits: 0 })} · <b className="font-medium text-foreground">{r.action === "hold" ? "im Rahmen" : `${money(Math.abs(r.amount), "EUR", { digits: 0 })} ${r.action === "buy" ? "aufstocken" : "reduzieren"}`}</b>
+                      {percent(r.current_pct, { digits: 1 })} von {percent(r.target_pct, { digits: 0 })}, <b className="font-medium text-foreground">{r.action === "hold" ? "im Rahmen" : `${money(Math.abs(r.amount), "EUR", { digits: 0 })} ${r.action === "buy" ? "aufstocken" : "reduzieren"}`}</b>
                     </span>
                   </li>
                 );
@@ -363,7 +365,7 @@ function RiskTab({ analytics: a }: { analytics: PortfolioAnalytics }) {
       {a.risk_note && <p className="text-sm text-warning">{a.risk_note}</p>}
       {r && (
         <>
-          <Card className="p-4">
+          <Card className="p-5 sm:p-6">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-6">
               {(
                 [

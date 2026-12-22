@@ -116,10 +116,10 @@ export const chartHref = (symbol: string, timeframe?: string) => `/chart?symbol=
 export function SymbolLink({ symbol, name, assetClass, timeframe }: { symbol: string; name: string; assetClass?: string; timeframe?: string }) {
   return (
     <Link href={chartHref(symbol, timeframe)} className="group flex min-w-0 flex-col">
-      <span className="truncate font-medium group-hover:text-primary">{name}</span>
+      <span className="truncate font-medium group-hover:text-accent">{name}</span>
       <span className="truncate text-xs text-muted-foreground">
         {symbol}
-        {assetClass && ` · ${ASSET_LABEL[assetClass]}`}
+        {assetClass && `, ${ASSET_LABEL[assetClass]}`}
       </span>
     </Link>
   );

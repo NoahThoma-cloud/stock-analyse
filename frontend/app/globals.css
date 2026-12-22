@@ -1,62 +1,88 @@
 @import "tailwindcss";
-@import "@fontsource-variable/ibm-plex-sans/standard.css";
+@import "@fontsource-variable/instrument-sans/wght.css";
 
+/* Lichtspur: schwarzer Grund, Umrisse statt Flächen. Farbe trägt Bedeutung:
+   Eis = steigt, Glut = fällt oder Bitcoin im Bild, Weiss = Handlung. */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Helvetica Neue", system-ui, sans-serif;
 
-  --color-background: #080b10;
-  --color-card: #111720;
-  --color-raised: #18202b;
-  --color-border: #202a36;
-  --color-line: #2f3c4c;
-  --color-foreground: #f4f7fa;
-  --color-muted-foreground: #8995a5;
+  --color-background: #000000;
+  --color-card: #000000;
+  --color-popover: #0e0f10;
+  --color-raised: #17181a;
+  --color-border: #2c2d2f;
+  --color-line: #3a3c3e;
+  --color-control: #85888b;
+  --color-foreground: #f6f6f4;
+  --color-muted-foreground: #a2a4a6;
+  --color-idle: #4d5053;
 
-  --color-primary: #00d69a;
-  --color-primary-foreground: #04150f;
-  --color-up: #00d69a;
-  --color-down: #ff5364;
-  --color-destructive: #ff5364;
-  --color-warning: #f0b429;
-  --color-info: #5aa7f5;
-  --color-ring: #00d69a;
+  --color-primary: #ffffff;
+  --color-primary-foreground: #000000;
+  --color-accent: #ffb072;
+  --color-ember: #ffb072;
+  --color-blush: #ffd9b8;
+  --color-ice: #cfe4ee;
+  --color-up: #cfe4ee;
+  --color-down: #ffb072;
+  --color-destructive: #ff8367;
+  --color-warning: #ffdf8e;
+  --color-info: #8fc3da;
+  --color-ring: #ffffff;
 
-  --color-stock: #338ced;
-  --color-etf: #e76624;
-  --color-crypto: #9887ef;
-  --color-forex: #d28e05;
-  --color-cash: #66758a;
+  --color-stock: #01aac6;
+  --color-etf: #ab3a5d;
+  --color-crypto: #dd7b36;
+  --color-forex: #286cab;
+  --color-cash: #6c6f73;
 
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
 
-  --text-2xs: 0.6875rem;
+  --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5rem;
 
   --animate-tick-up: tick-up 900ms ease-out;
   --animate-tick-down: tick-down 900ms ease-out;
 
   @keyframes tick-up {
-    from { background-color: rgb(0 214 154 / 0.24); }
+    from { background-color: rgb(207 228 238 / 0.28); }
   }
   @keyframes tick-down {
-    from { background-color: rgb(255 83 100 / 0.24); }
+    from { background-color: rgb(255 176 114 / 0.28); }
   }
 }
 
 @layer base {
   * { border-color: var(--color-border); }
   html { color-scheme: dark; background: var(--color-background); }
-  body {
-    @apply bg-background text-foreground font-sans text-sm antialiased;
-    font-feature-settings: "ss01", "zero" 0;
-  }
+  body { @apply bg-background text-foreground font-sans text-sm antialiased; }
   :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
   button:not(:disabled), [role="button"]:not(:disabled), select, summary { cursor: pointer; }
-  ::selection { background: rgb(0 214 154 / 0.3); }
+  ::selection { background: rgb(255 176 114 / 0.35); }
   h1, h2, h3 { text-wrap: balance; }
   /* Rasterspalten dürfen schmaler werden als ihr Inhalt; Tabellen scrollen dann selbst. */
   .grid > * { min-width: 0; }
+  input[type="radio"] {
+    appearance: none;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 2px solid var(--color-control);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input[type="radio"]:checked {
+    border-color: var(--color-primary);
+    background: radial-gradient(circle, var(--color-primary) 0 6px, transparent 6.8px);
+  }
 }
 
 @utility num {
@@ -67,6 +93,38 @@
 @utility scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line) transparent;
+}
+
+/* Seitenbreite: Kopf, Text und Fuss stehen auf derselben Kante. */
+@utility page {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@utility title-1 {
+  font-size: clamp(1.75rem, 1.1rem + 2.7vw, 3.5rem);
+  line-height: 1.08;
+  font-weight: 500;
+  letter-spacing: -0.032em;
+}
+
+@utility title-2 {
+  font-size: clamp(1.625rem, 1.25rem + 1.6vw, 2.75rem);
+  line-height: 1.12;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+/* Abriss mit zwei Kerben auf der Perforation. */
+@utility ticket {
+  --stub: 104px;
+  --notch: calc(100% - var(--stub));
+  mask:
+    radial-gradient(circle 9px at var(--notch) 0, #0000 95%, #000),
+    radial-gradient(circle 9px at var(--notch) 100%, #0000 95%, #000);
+  mask-composite: intersect;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -25,7 +25,8 @@ export function Providers({ children }: { children: ReactNode }) {
       <Toaster
         theme="dark"
         position="bottom-right"
-        toastOptions={{ style: { background: "var(--color-raised)", border: "1px solid var(--color-line)", color: "var(--color-foreground)", fontFamily: "var(--font-sans)" } }}
+        mobileOffset={{ bottom: "calc(76px + env(safe-area-inset-bottom))" }}
+        toastOptions={{ style: { background: "var(--color-popover)", border: "1px solid var(--color-line)", color: "var(--color-foreground)", fontFamily: "var(--font-sans)" } }}
       />
     </QueryClientProvider>
   );

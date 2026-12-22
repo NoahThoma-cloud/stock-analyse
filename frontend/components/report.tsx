@@ -61,15 +61,16 @@ const Bullets = ({ items }: { items: string[] }) => (
 
 function Scenarios({ cases, format }: { cases: [string, Scenario, "up" | "neutral" | "down"][]; format: (v: number | null) => string }) {
   return (
-    <div className="grid gap-px overflow-hidden rounded-md border bg-border md:grid-cols-3">
+    <div className="divide-y border-y">
       {cases.map(([label, s, tone]) => (
-        <article key={label} className="flex flex-col gap-2 bg-background p-4">
-          <header className="flex items-center justify-between gap-2">
+        <article key={label} className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[11rem_minmax(0,1fr)]">
+          <header className="flex items-baseline justify-between gap-2 md:flex-col md:justify-start md:gap-1">
             <h4 className={cn("font-semibold", tone === "up" && "text-up", tone === "down" && "text-down")}>{label}</h4>
             {s.probability_pct !== null && <span className="num text-xs text-muted-foreground">Gewicht {percent(s.probability_pct, { digits: 0 })}</span>}
           </header>
-          <p className="leading-relaxed">{s.thesis}</p>
-          <dl className="mt-auto grid gap-1 pt-2 text-xs">
+          <div>
+            <p className="leading-relaxed">{s.thesis}</p>
+          <dl className="grid gap-1 pt-3 text-xs">
             <div>
               <dt className="inline text-muted-foreground">Auslöser: </dt>
               <dd className="inline">{s.trigger}</dd>
@@ -81,6 +82,7 @@ function Scenarios({ cases, format }: { cases: [string, Scenario, "up" | "neutra
               </div>
             )}
           </dl>
+          </div>
         </article>
       ))}
     </div>
@@ -265,7 +267,7 @@ export function Report({ analysis }: { analysis: AnalysisOut }) {
         {analysis.question && <p className="mt-2 max-w-prose text-muted-foreground">Deine Frage: {analysis.question}</p>}
       </header>
       {analysis.is_demo && (
-        <div className="mb-5 rounded-md border border-info/40 bg-info/8 px-4 py-3">
+        <div className="mb-5 rounded-md border border-dashed border-info/60 px-5 py-4">
           <DemoNotice>Dieser Bericht beruht auf Demo-Daten. Alle Kurse sind künstlich, eine reale Handelsentscheidung lässt sich daraus nicht ableiten.</DemoNotice>
         </div>
       )}
@@ -307,7 +309,7 @@ export function Report({ analysis }: { analysis: AnalysisOut }) {
           {analysis.sources?.map((source) => (
             <li key={`${source.kind}${source.label}${source.url}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {source.url ? (
-                <a href={source.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-primary">
+                <a href={source.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-accent">
                   {source.label} <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               ) : (

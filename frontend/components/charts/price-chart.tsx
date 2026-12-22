@@ -24,7 +24,7 @@ function fibSegments(from: { t: number; p: number }, to: { t: number; p: number 
     { t1: from.t, p1: from.p, t2: to.t, p2: to.p, color: C.muted, dash: [2, 3], width: 1 },
     ...FIB.map((ratio) => {
       const level = to.p + (from.p - to.p) * ratio;
-      return { t1: Math.min(from.t, to.t), p1: level, t2: until, p2: level, color: "rgb(210 142 5 / 0.55)", width: 1, extend: true, label: `${number(ratio * 100, 1)} %` };
+      return { t1: Math.min(from.t, to.t), p1: level, t2: until, p2: level, color: "rgb(255 217 184 / 0.5)", width: 1, extend: true, label: `${number(ratio * 100, 1)} %` };
     }),
   ];
 }
@@ -89,7 +89,7 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
     }
     let pane = 1;
     if (on.has("rsi")) {
-      const rsi = chart.addSeries(LineSeries, { ...quiet, color: C.violet, lineWidth: 2, priceFormat: german(0), autoscaleInfoProvider: () => ({ priceRange: { minValue: 10, maxValue: 90 } }) }, pane++);
+      const rsi = chart.addSeries(LineSeries, { ...quiet, color: C.cyan, lineWidth: 2, priceFormat: german(0), autoscaleInfoProvider: () => ({ priceRange: { minValue: 10, maxValue: 90 } }) }, pane++);
       for (const price of [70, 30]) rsi.createPriceLine({ price, color: C.gray, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, axisLabelColor: C.card, axisLabelTextColor: C.muted, title: "" });
       // Die Marken 70 und 30 ersetzen die automatische Beschriftung.
       rsi.priceScale().applyOptions({ tickMarkDensity: 200, scaleMargins: { top: 0.08, bottom: 0.08 } });
@@ -98,10 +98,10 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
     if (on.has("macd")) {
       const small = german(Math.max(2, digits));
       extra.set("macd_hist", chart.addSeries(HistogramSeries, { ...quiet, priceFormat: small }, pane));
-      extra.set("macd", chart.addSeries(LineSeries, { ...quiet, color: C.blue, lineWidth: 2, priceFormat: small }, pane));
-      extra.set("macd_signal", chart.addSeries(LineSeries, { ...quiet, color: C.amber, lineWidth: 2, priceFormat: small }, pane++));
+      extra.set("macd", chart.addSeries(LineSeries, { ...quiet, color: C.cyan, lineWidth: 2, priceFormat: small }, pane));
+      extra.set("macd_signal", chart.addSeries(LineSeries, { ...quiet, color: C.orange, lineWidth: 2, priceFormat: small }, pane++));
     }
-    if (on.has("atr")) extra.set("atr", chart.addSeries(LineSeries, { ...quiet, color: C.blue, lineWidth: 2, priceFormat }, pane++));
+    if (on.has("atr")) extra.set("atr", chart.addSeries(LineSeries, { ...quiet, color: C.cyan, lineWidth: 2, priceFormat }, pane++));
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 5 : 1.15));
 
     const lines = new LinesPrimitive();
@@ -127,9 +127,9 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
     else (api.main as ISeriesApi<"Line">).setData(time.map((t, i) => ({ time: ts(t), value: close[i]! })));
     for (const [key, target] of api.extra) {
       if (key === "volume") {
-        target.setData(time.map((t, i) => ({ time: ts(t), value: series.volume[i]!, color: close[i]! >= open[i]! ? "rgb(0 214 154 / 0.28)" : "rgb(255 83 100 / 0.28)" })));
+        target.setData(time.map((t, i) => ({ time: ts(t), value: series.volume[i]!, color: close[i]! >= open[i]! ? "rgb(207 228 238 / 0.24)" : "rgb(255 176 114 / 0.24)" })));
       } else if (key === "macd_hist") {
-        target.setData(time.map((t, i) => (overlay.macd_hist[i] == null ? { time: ts(t) } : { time: ts(t), value: overlay.macd_hist[i]!, color: overlay.macd_hist[i]! >= 0 ? "rgb(0 214 154 / 0.5)" : "rgb(255 83 100 / 0.5)" })));
+        target.setData(time.map((t, i) => (overlay.macd_hist[i] == null ? { time: ts(t) } : { time: ts(t), value: overlay.macd_hist[i]!, color: overlay.macd_hist[i]! >= 0 ? "rgb(207 228 238 / 0.5)" : "rgb(255 176 114 / 0.5)" })));
       } else {
         target.setData(points(time, overlay[key as keyof typeof overlay]));
       }
@@ -161,7 +161,7 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
     api.levels.forEach((line) => api.main.removePriceLine(line));
     api.levels = on.has("levels")
       ? data.levels.map((level) =>
-          api.main.createPriceLine({ price: level.price, color: level.kind === "support" ? "rgb(0 214 154 / 0.45)" : "rgb(255 83 100 / 0.45)", lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, axisLabelColor: C.raised, axisLabelTextColor: level.kind === "support" ? C.up : C.down, title: level.kind === "support" ? "U" : "W" }),
+          api.main.createPriceLine({ price: level.price, color: level.kind === "support" ? "rgb(207 228 238 / 0.5)" : "rgb(255 176 114 / 0.5)", lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, axisLabelColor: C.raised, axisLabelTextColor: level.kind === "support" ? C.up : C.down, title: level.kind === "support" ? "U" : "W" }),
         )
       : [];
     const end = series.time.at(-1)!;
@@ -190,7 +190,7 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
       ? []
       : signals
           .filter((s) => s.timeframe === series.timeframe && s.bar_time >= (series.time[0] ?? 0))
-          .map((s) => ({ time: ts(s.bar_time), position: s.direction === "short" ? ("aboveBar" as const) : ("belowBar" as const), shape: s.direction === "short" ? ("arrowDown" as const) : s.direction === "long" ? ("arrowUp" as const) : ("circle" as const), color: s.direction === "short" ? C.down : s.direction === "long" ? C.up : C.amber }))
+          .map((s) => ({ time: ts(s.bar_time), position: s.direction === "short" ? ("aboveBar" as const) : ("belowBar" as const), shape: s.direction === "short" ? ("arrowDown" as const) : s.direction === "long" ? ("arrowUp" as const) : ("circle" as const), color: s.direction === "short" ? C.down : s.direction === "long" ? C.up : C.orange }))
           .sort((a, b) => (a.time as number) - (b.time as number));
     api.markers.setMarkers(marks);
   }, [api, signals, series, show]);
@@ -259,11 +259,11 @@ export function PriceChart({ data, assetClass, show, quote, signals, tool, drawi
       if (show.includes(key)) items.push({ label: key === "vwap" ? (data.vwap_kind === "session" ? "VWAP (Tag)" : "VWAP (20)") : INDICATORS.find(([k]) => k === key)![1], value: v(key), color: colorOf(key) ?? undefined, dashed: key === "vwap" });
     }
     if (show.includes("bb")) items.push({ label: "BB", value: `${v("bb_lower")} / ${v("bb_upper")}`, color: C.gray });
-    if (show.includes("rsi")) items.push({ label: "RSI", value: v("rsi", 1), color: C.violet });
+    if (show.includes("rsi")) items.push({ label: "RSI", value: v("rsi", 1), color: C.cyan });
     if (show.includes("macd")) {
-      items.push({ label: "MACD", value: v("macd", Math.max(2, digits)), color: C.blue }, { label: "Signal", value: v("macd_signal", Math.max(2, digits)), color: C.amber });
+      items.push({ label: "MACD", value: v("macd", Math.max(2, digits)), color: C.cyan }, { label: "Signal", value: v("macd_signal", Math.max(2, digits)), color: C.orange });
     }
-    if (show.includes("atr")) items.push({ label: "ATR", value: v("atr"), color: C.blue });
+    if (show.includes("atr")) items.push({ label: "ATR", value: v("atr"), color: C.cyan });
     return items;
   }, [show, overlay, i, digits, data.vwap_kind]);
   const bar = series.time[i];
