@@ -78,11 +78,11 @@ function Condition() {
   const mode = status.data?.active;
   const stalled = connection === "open" && status.data && !status.data.worker_alive;
   return (
-    <div className="flex items-center gap-2" role="status">
+    <div className="flex items-center gap-1.5 sm:gap-2" role="status">
       {mode && mode !== "live" && (
         <Tip content={mode === "demo" ? "Alle Kurse sind künstlich erzeugt. Reale Daten aktivierst du in den Einstellungen." : "Einige Werte haben keinen Datenanbieter und zeigen Demo-Kurse. Sie sind einzeln gekennzeichnet."}>
           <Badge tone="info" tabIndex={0}>
-            {mode === "demo" ? "Demo-Daten" : <><span className="sm:hidden">Teils Demo</span><span className="max-sm:hidden">Teilweise Demo</span></>}
+            {mode === "demo" ? "Demo-Daten" : <><span className="sm:max-lg:hidden xl:hidden">Teils Demo</span><span className="max-sm:hidden lg:max-xl:hidden">Teilweise Demo</span></>}
           </Badge>
         </Tip>
       )}
@@ -192,11 +192,12 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-30 bg-background">
         <div className={cn(frameOf(path), "flex h-17 items-center gap-1.5 sm:gap-2 lg:h-20")}>
-          <Link href="/" className="mr-1.5 rounded-sm" aria-label="Atlas, zur Übersicht">
-            <Logo className="h-5.5 xl:h-6" />
+          <Link href="/" className="mr-0.5 rounded-sm min-[380px]:mr-1.5" aria-label="Atlas, zur Übersicht">
+            <Logo size="mark" className="h-6 min-[380px]:h-7 sm:hidden" />
+            <Logo className="h-5.5 max-sm:hidden xl:h-6" />
           </Link>
           <Condition />
-          <nav aria-label="Hauptnavigation" className="mr-3 ml-auto flex gap-4 max-lg:hidden xl:gap-6.5">
+          <nav aria-label="Hauptnavigation" className="mr-3 ml-auto flex gap-3.5 max-lg:hidden xl:gap-6.5">
             {HEADER.map((href) => (
               <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="py-3 text-sm font-medium text-muted-foreground hover:text-accent aria-[current=page]:text-foreground">
                 {PAGES[href][0]}
